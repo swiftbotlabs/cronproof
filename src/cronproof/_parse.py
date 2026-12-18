@@ -162,6 +162,8 @@ def _item(text: str, col: int, idx: int, expr: str):
                 raise _err("only one '-' is allowed in a range", expr, col + len(lo_txt) + 1 + hi_txt.index("-"))
             hcol = col + len(lo_txt) + 1
             hi = _value(hi_txt, hcol, spec, expr)
+            if idx == DOW and hi == 0 and lo > 0 and hi_txt.upper() == "SUN":
+                hi = 7  # P8: MON-SUN runs to the Sunday at the end of the week
             if lo > hi:
                 raise _err(f"range {base} is reversed; ranges do not wrap, write it as two parts "
                            f"(for example {lo_txt}-{spec.hi},{spec.lo}-{hi_txt})", expr, col)
@@ -207,7 +209,7 @@ def parse_fields(expr) -> Fields:
             shown = ch if ch.isprintable() and not ch.isspace() else f"U+{ord(ch):04X}"
             raise CronError(f"character {shown!r} is not allowed", expr, offset + i)
     if not stripped:
-        raise CronError("expression is empty", expr, 0)
+        raise CronError("expression is empty", expr, None)
 
     parts = [(t, c + offset) for t, c in _split(stripped)]
     if parts[0][0].startswith("@"):  # P9

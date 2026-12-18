@@ -212,6 +212,15 @@ def test_p8_bad_names(expr, match):
         Cron(expr)
 
 
+def test_p8_sun_as_range_end_is_seven():
+    assert fields("* * * * MON-SUN").dows == set(range(7))
+    assert fields("* * * * FRI-sun").dows == {5, 6, 0}
+    assert fields("* * * * SUN-SUN").dows == {0}
+    assert fields("* * * * SUN-TUE").dows == {0, 1, 2}
+    with pytest.raises(CronError, match="reversed"):
+        Cron("* * * * MON-0")  # only the name gets the end-of-week reading
+
+
 def test_p8_question_mark_only_in_day_fields():
     assert fields("0 0 ? * MON").dom_star is True
     with pytest.raises(CronError, match="only allowed in the day fields"):

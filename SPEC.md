@@ -31,7 +31,8 @@ we follow and why.
   A step larger than the span is allowed (`*/90` in minutes is just minute 0).
 - **P7. `value/step`.** `a/n` means `a-max/n` (as in cronie and most libraries). `*/n` means `min-max/n`.
 - **P8. Names and specials.** Month names `JAN`..`DEC` and day names `SUN`..`SAT`, any case, three letters only
-  (`MONDAY` is rejected with a hint). Names may be range ends. A name cannot be a step. `?` means the same as `*` and
+  (`MONDAY` is rejected with a hint). Names may be range ends; as the end of a range that starts on another day, `SUN` means 7, so `MON-SUN` is the
+  whole week (and `SUN-SUN` is Sunday). A name cannot be a step. `?` means the same as `*` and
   is allowed only in the two day fields. Day-of-month also accepts `L` (last day of the month). Day-of-week also
   accepts `dL` (last weekday `d` of the month, e.g. `5L` last Friday) and `d#k` (k-th weekday `d`, k = 1..5, e.g.
   `1#1` first Monday). Specials cannot take a step or be range ends.
