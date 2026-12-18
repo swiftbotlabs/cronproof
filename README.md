@@ -5,6 +5,8 @@ command line: parse, explain, next and previous run times in any IANA time zone,
 on which real dates DST will move or merge your job. Its behaviour is written down first in [SPEC.md](SPEC.md) and
 checked against a brute-force oracle that walks time one minute at a time.
 
+**Demo video:** [docs/demo.mp4](docs/demo.mp4) (74 seconds, every output in it captured live from the CLI).
+
 **Discipline: Precision.** Code Olympics Winter Championship 2026. Everything in this repository was written during the
 event window (18 to 21 December 2026); the commit history shows the build.
 
@@ -16,7 +18,7 @@ git clone https://github.com/swiftbotlabs/cronproof && cd cronproof
 ```
 
 `test.sh` makes a local virtualenv in `.venv`, installs the package with its test extras (pytest, hypothesis) and
-runs the whole suite: about 270 tests in about 25 seconds. Extra arguments go to pytest (`./test.sh -k dst -v`).
+runs the whole suite: about 270 tests in under a minute. Extra arguments go to pytest (`./test.sh -k dst -v`).
 Needs Python 3.10 or newer. On Windows, or if you prefer doing it by hand:
 
 ```sh

@@ -99,7 +99,7 @@ def run_one(i, bug):
                             "-o", "addopts=", "--ignore", "tests/test_plant_bugs_list.py", "tests"],
                            cwd=tmp, env=env, capture_output=True, text=True)
         took = time.time() - t
-    failed = re.search(r"^FAILED (\S+)", p.stdout, re.M)
+    failed = re.search(r"^FAILED (.+?)(?: - .*)?$", p.stdout, re.M)
     # Only a failing test counts. A crash while collecting tests would also exit non-zero, but proves nothing.
     caught = p.returncode == 1 and failed is not None
     status = "CAUGHT" if caught else ("BROKEN" if p.returncode not in (0, 1) or failed is None and p.returncode
