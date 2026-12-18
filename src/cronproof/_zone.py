@@ -89,3 +89,32 @@ def to_instant(t: datetime) -> datetime:
     if t.tzinfo is None or t.utcoffset() is None:
         raise ValueError("datetime must be timezone-aware (naive times have no single instant)")
     return t.astimezone(UTC).replace(tzinfo=None)
+
+
+def transitions(tz: tzinfo, start: datetime, end: datetime, probe: timedelta = timedelta(hours=1)):
+    """Offset changes of `tz` between two naive UTC instants: [(instant, offset_before, offset_after)].
+
+    Probes every hour and bisects to the second, so an offset that lasted less than an hour would be missed. Used
+    only for the `check` report; next() and prev() do not depend on it.
+    """
+    if is_fixed(tz):
+        return []
+    out = []
+    t = start
+    off = to_aware(t, tz).utcoffset()
+    while t < end:
+        nxt = min(t + probe, end)
+        off2 = to_aware(nxt, tz).utcoffset()
+        if off2 != off:
+            lo, hi = t, nxt
+            while hi - lo > ONE_SECOND:
+                mid = (lo + (hi - lo) / 2).replace(microsecond=0)
+                if mid <= lo:
+                    mid = lo + ONE_SECOND
+                if to_aware(mid, tz).utcoffset() == off:
+                    lo = mid
+                else:
+                    hi = mid
+            out.append((hi, off, off2))
+        t, off = nxt, off2
+    return out
