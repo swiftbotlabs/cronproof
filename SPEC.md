@@ -58,14 +58,14 @@ we follow and why.
 A schedule names wall-clock minutes in one IANA time zone (default UTC). A fire time is a real instant.
 
 - **T1. Normal minute.** A matching wall-clock minute that happens exactly once fires once, at that instant.
-- **T2. Gap (clocks go forward).** A wall-clock minute that does not exist on that day (for example 02:30 in London
-  on the last Sunday of March) cannot fire as written.
+- **T2. Gap (clocks go forward).** A wall-clock minute that does not exist on that day (for example 02:30 in
+  New York on the second Sunday of March, or 01:30 in London on the last Sunday of March) cannot fire as written.
   - `gap="shift"` (default): if any matching minute falls in a gap, the schedule fires once at the first instant
-    after the gap (03:00 in the London example). This is what Vixie cron and cronie do for fixed-time jobs, and the
+    after the gap (03:00 in New York, 02:00 in London). This is what Vixie cron and cronie do for fixed-time jobs, and the
     job that runs "every night at 02:30" still runs that night.
   - `gap="skip"`: matching minutes inside a gap do not fire.
-- **T3. Overlap (clocks go back).** A wall-clock minute that happens twice (01:30 in London on the last Sunday of
-  October).
+- **T3. Overlap (clocks go back).** A wall-clock minute that happens twice (01:30 in New York on the first Sunday
+  of November, or in London on the last Sunday of October).
   - `overlap="first"` (default): fire once, at the first occurrence.
   - `overlap="all"`: fire at both occurrences.
 - **T4. Order.** Fire times are strictly increasing. Two rules that give the same instant (a shifted gap minute and
