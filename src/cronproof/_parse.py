@@ -268,15 +268,19 @@ def _plain(values, lo, hi):
 
 
 def _starred(values, lo, hi):
-    """A day field that must keep its leading '*' (D1). Its value set always contains `lo`."""
-    full = set(range(lo, hi + 1))
-    if set(values) == full:
+    """A day field that must keep its leading '*' (D1). Its value set always contains `lo`.
+
+    Prints the smallest step whose '*/step' values are all in the set, then whatever is left over.
+    """
+    vals = set(values)
+    if vals == set(range(lo, hi + 1)):
         return "*"
     for step in range(2, hi - lo + 2):
-        if set(values) == set(range(lo, hi + 1, step)):
-            return f"*/{step}"
-    rest = sorted(set(values) - {lo})
-    return f"*/{hi - lo + 1}" + ("," + ",".join(_runs(rest)) if rest else "")
+        covered = set(range(lo, hi + 1, step))
+        if covered <= vals:
+            rest = sorted(vals - covered)
+            return f"*/{step}" + ("," + ",".join(_runs(rest)) if rest else "")
+    raise AssertionError("unreachable: step hi-lo+1 always covers just lo")  # pragma: no cover
 
 
 def canonical(f: Fields) -> str:
