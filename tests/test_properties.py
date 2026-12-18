@@ -1,6 +1,7 @@
 """Property tests. The engine is compared with the brute-force oracle on random schedules, zones and start times
 (mostly within 36 hours of a real DST change), and the N5 properties are checked on random input."""
 
+import os
 from datetime import timedelta, timezone
 
 from hypothesis import HealthCheck, assume, given, settings
@@ -12,7 +13,14 @@ from strategies import ALL_ZONES, DST_ZONES, expressions, policies, start_instan
 
 UTC = timezone.utc
 WINDOW = timedelta(hours=60)
-SETTINGS = settings(max_examples=300, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+SCALE = 10 if os.environ.get("CRONPROOF_DEEP") else 1  # see conftest.py
+
+
+def examples(n):
+    return n * SCALE
+
+
+SETTINGS = settings(max_examples=examples(300), deadline=None, suppress_health_check=[HealthCheck.too_slow])
 
 
 def utc(ts):
@@ -56,7 +64,7 @@ def test_prev_matches_oracle_near_dst_changes(case):
     assert utc(reversed(got)) == want
 
 
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=examples(300), deadline=None)
 @given(cases(dense=False))
 def test_n5_properties_on_any_schedule(case):
     expr, zone, start, policy = case
@@ -75,7 +83,7 @@ def test_n5_properties_on_any_schedule(case):
         assert c.can_fire
 
 
-@settings(max_examples=150, deadline=None)
+@settings(max_examples=examples(150), deadline=None)
 @given(cases(dense=False))
 def test_sparse_schedule_next_has_nothing_before_it(case):
     """No fire is skipped: the oracle finds nothing strictly between `start` and next(start) (checked up to 3 days)."""
@@ -90,7 +98,7 @@ def test_sparse_schedule_next_has_nothing_before_it(case):
             n.astimezone(UTC)]
 
 
-@settings(max_examples=500, deadline=None)
+@settings(max_examples=examples(500), deadline=None)
 @given(expressions())
 def test_p10_canonical_round_trip(expr):
     c = Cron(expr)
@@ -99,7 +107,7 @@ def test_p10_canonical_round_trip(expr):
     assert str(again) == str(c)
 
 
-@settings(max_examples=2000, deadline=None)
+@settings(max_examples=examples(2000), deadline=None)
 @given(st.text(max_size=60))
 def test_p1_any_text_parses_or_raises_cron_error(text):
     try:
@@ -111,7 +119,7 @@ def test_p1_any_text_parses_or_raises_cron_error(text):
 ALPHABET = st.sampled_from(list("0123456789*,-/?#@LW \t") + ["MON", "jan", "SUN", "L", "99", "٣", "\n"])
 
 
-@settings(max_examples=2000, deadline=None)
+@settings(max_examples=examples(2000), deadline=None)
 @given(st.lists(ALPHABET, max_size=25).map("".join))
 def test_p1_cron_shaped_noise_parses_or_raises_cron_error(text):
     try:
@@ -121,7 +129,7 @@ def test_p1_cron_shaped_noise_parses_or_raises_cron_error(text):
     assert Cron(str(c)).fields == c.fields  # anything accepted has a canonical form that means the same
 
 
-@settings(max_examples=60, deadline=None)
+@settings(max_examples=examples(60), deadline=None)
 @given(st.sampled_from(ALL_ZONES), st.integers(1975, 2090))
 def test_any_zone_daily_job_runs_once_per_local_day(zone, year):
     """A daily job fires on every local date exactly once, gaps and overlaps included (T2/T3 defaults)."""
