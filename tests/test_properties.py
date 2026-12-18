@@ -8,7 +8,7 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from cronproof import Cron, CronError
-from oracle import fires_between
+from oracle import day_matches, fires_between
 from strategies import ALL_ZONES, DST_ZONES, expressions, policies, start_instants, zones
 
 UTC = timezone.utc
@@ -96,6 +96,20 @@ def test_sparse_schedule_next_has_nothing_before_it(case):
     if n is not None and n.astimezone(UTC) < horizon:
         assert fires_between(c.fields, c.tz, start, n.astimezone(UTC) + timedelta(minutes=1), **policy) == [
             n.astimezone(UTC)]
+
+
+@settings(max_examples=examples(1000), deadline=None)
+@given(expressions(), st.integers(1, 9999))
+def test_day_rules_match_oracle_for_every_month_of_a_year(expr, year):
+    """D1-D6: the engine's matching days equal the oracle's, for all 12 months of a random year in 1..9999."""
+    import calendar
+    from cronproof._days import month_days
+    c = Cron(expr)
+    for month in range(1, 13):
+        if month not in c.fields.months:
+            continue
+        want = [d for d in range(1, calendar.monthrange(year, month)[1] + 1) if day_matches(c.fields, year, month, d)]
+        assert list(month_days(c.fields, year, month)) == want, (year, month)
 
 
 @settings(max_examples=examples(500), deadline=None)

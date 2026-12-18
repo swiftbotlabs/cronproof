@@ -45,7 +45,8 @@ we follow and why.
 ## D: which days match
 
 - **D1. Star fields.** A day field is *unrestricted* when its text starts with `*` or `?`. This is the Vixie/cronie
-  rule, so `*/2` counts as unrestricted even though it does not match every day.
+  rule (cronie's `src/entry.c` sets `DOM_STAR` when the field's first character is `*`), so `*/2` counts as
+  unrestricted even though it does not match every day.
 - **D2. OR rule.** If both day fields are restricted, a day matches when day-of-month matches OR day-of-week matches.
 - **D3. AND rule.** If either day field is unrestricted, a day matches when both fields match it.
 - **D4. `L`.** Day-of-month `L` matches the last day of each month (Feb 28 or 29 by the Gregorian leap rule).
@@ -62,8 +63,9 @@ A schedule names wall-clock minutes in one IANA time zone (default UTC). A fire 
 - **T2. Gap (clocks go forward).** A wall-clock minute that does not exist on that day (for example 02:30 in
   New York on the second Sunday of March, or 01:30 in London on the last Sunday of March) cannot fire as written.
   - `gap="shift"` (default): if any matching minute falls in a gap, the schedule fires once at the first instant
-    after the gap (03:00 in New York, 02:00 in London). This is what Vixie cron and cronie do for fixed-time jobs, and the
-    job that runs "every night at 02:30" still runs that night.
+    after the gap (03:00 in New York, 02:00 in London). This matches cronie's cron(8): jobs "that would have run
+    in the interval that has been skipped will be run immediately". The job that runs "every night at 02:30" still
+    runs that night.
   - `gap="skip"`: matching minutes inside a gap do not fire.
 - **T3. Overlap (clocks go back).** A wall-clock minute that happens twice (01:30 in New York on the first Sunday
   of November, or in London on the last Sunday of October).

@@ -79,5 +79,10 @@ def test_check_no_dst_notes_for_jobs_outside_the_changed_hour():
     assert codes("0 9 * * *", tz="America/New_York") == []
 
 
+def test_check_weekday_job_in_the_changed_hour_is_fine_because_clocks_change_on_sunday():
+    assert codes("30 1 * * 1-5", tz="Europe/London") == []
+    assert codes("30 1 * * 0", tz="Europe/London") == ["dst-gap", "dst-overlap", "dst-gap", "dst-overlap"]
+
+
 def test_check_two_years_of_notes_is_capped():
     assert len(codes("* * * * *", tz="Europe/London")) == 4  # two springs, two autumns

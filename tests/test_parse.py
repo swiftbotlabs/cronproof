@@ -59,6 +59,14 @@ def test_p3_disallowed_characters(expr, col):
         assert e.value.column == col
 
 
+def test_p3_values_are_ascii_digits_even_without_the_character_check():
+    """Defence in depth: the value reader itself refuses non-ASCII digits (int() would accept them)."""
+    from cronproof._parse import FIELDS, _value
+    for digits in ["\u0663", "\uff13", "1\u0663", "\u00b2"]:
+        with pytest.raises(CronError):
+            _value(digits, 0, FIELDS[0], digits)
+
+
 def test_p3_newline_inside_reports_its_column():
     with pytest.raises(CronError) as e:
         Cron("0 *\n* * *")

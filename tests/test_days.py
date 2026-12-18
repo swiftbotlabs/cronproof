@@ -69,6 +69,8 @@ def test_d5_nth_and_last_weekday():
     assert days("0 0 * * 2#5", 2026, 12) == [29]        # and five Tuesdays
     assert days("0 0 * * 5L", 2026, 12) == [25]
     assert days("0 0 * * 0L,6L", 2026, 12) == [26, 27]
+    assert days("0 0 * * 4L", 2026, 12) == [31]          # the last Thursday is the last day of the month
+    assert days("0 0 * * 2#1", 2026, 12) == [1]          # the first Tuesday is the first day of the month
 
 
 def test_d5_nth_counts_as_restricted_dow():
