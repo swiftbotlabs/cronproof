@@ -308,15 +308,21 @@ def test_c3_five_runs_by_default():
     assert out.split()[-1] == "2026-12-27T00:00:00+00:00" and len(out.split()) == 5
 
 
+@pytest.mark.parametrize("command", ["next", "check"])
 @pytest.mark.parametrize("option, good, bad", [("--gap", ("shift", "skip"), "later"),
                                               ("--overlap", ("first", "all"), "both")])
-def test_c1_policy_choices(option, good, bad):
+def test_c1_policy_choices(command, option, good, bad):
     for value in good:
-        assert cli("next", "30 2 * * *", "--tz", "America/New_York", option, value, "-n", "1",
+        assert cli(command, "30 2 * * *", "--tz", "America/New_York", option, value,
                    "--from", "2027-03-14T00:00")[0] == 0
-    code, out, err = cli("next", "* * * * *", option, bad)
+    code, out, err = cli(command, "* * * * *", option, bad)
     assert (code, out) == (2, "")
     assert err.startswith(f"cronproof: error: argument {option}: invalid choice: '{bad}' (choose from ")
+
+
+def test_c5_check_json_is_indented_by_two():
+    code, out, _ = cli("check", "0 0 13 * FRI", "--json")
+    assert code == 0 and out == json.dumps(json.loads(out), indent=2) + "\n" and out.startswith('[\n  {\n    "level"')
 
 
 def test_c2_seconds_count_in_a_gap_that_ends_on_a_second():
