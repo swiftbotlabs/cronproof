@@ -157,7 +157,7 @@ def _certified(args, cron, start, times) -> int:
         print(f"certified: {cert.runs} runs; every matching minute of {cert.days_checked} days checked independently",
               file=sys.stderr)
     else:
-        print("certified: no runs, and the independent checker finds no day of any year that matches", file=sys.stderr)
+        print("certified: no runs, and the independent checker finds none in years 1-9999", file=sys.stderr)
     return 0
 
 

@@ -187,12 +187,14 @@ def test_v1_apia_skipped_day():
 
 def test_v3_schedules_that_never_run():
     start = datetime(2027, 1, 1, tzinfo=UTC)
-    assert check("0 0 30 2 *", "UTC", start, [], n=5).runs == 0
+    assert check("0 0 30 2 *", "UTC", start, [], n=5) == cert.Certificate(0, 0, "")
     assert check("0 0 31 4,6,9,11 *", "UTC", start, [], n=1).runs == 0
-    assert "does run" in refused("0 0 29 2 *", "UTC", start, [], n=1)       # leap days exist
-    assert "does run" in refused("0 0 30 2 MON", "UTC", start, [], n=1)     # OR rule: Mondays in February
+    also = "only 0 of 1 runs given, but the schedule also runs at {}, after the start"
+    assert refused("0 0 29 2 *", "UTC", start, [], n=1) == also.format("2028-02-29T00:00:00+00:00")  # leap days
+    assert refused("0 0 30 2 MON", "UTC", start, [], n=1) == also.format("2027-02-01T00:00:00+00:00")  # OR rule
     fake = [datetime(2027, 2, 28, tzinfo=UTC)]
-    assert "never runs" in refused("0 0 30 2 *", "UTC", start, fake, n=2)
+    assert refused("0 0 30 2 *", "UTC", start, fake, n=2) == \
+        "run 1 (2027-02-28T00:00:00+00:00) is not a run of this schedule"
 
 
 def test_v2_runs_must_be_after_the_start_and_carry_offsets():
@@ -238,7 +240,7 @@ def test_v5_cli_certify_prints_the_answer_and_exit_0(capsys):
 
 def test_v5_cli_certify_never(capsys):
     assert main(["next", "0 0 30 2 *", "--from", "2027-01-01T00:00Z", "--certify"]) == 0
-    assert "no day of any year" in capsys.readouterr().err
+    assert capsys.readouterr().err == "certified: no runs, and the independent checker finds none in years 1-9999\n"
 
 
 def test_v5_cli_exit_3_when_the_engine_is_wrong(monkeypatch, capsys):
@@ -299,3 +301,149 @@ def test_v5_real_process_matches_main(tmp_path):
         a, b = run_module(args), run_module_process(args)
         assert (a.returncode, a.stdout) == (b.returncode, b.stdout), args
     assert run_module([str(path)]).returncode == 0
+
+
+# --- Exact refusals, the calendar's ends, the checker's own reader (tests added from the mutation run) -----------
+
+J1 = datetime(2027, 1, 1, tzinfo=UTC)
+
+
+def at(*a):
+    return datetime(*a, tzinfo=UTC)
+
+
+def test_v3_a_short_answer_is_refused_with_the_run_it_left_out():
+    days = [at(2027, 1, 2), at(2027, 1, 3)]
+    assert refused("0 0 * * *", "UTC", J1, days, n=3) == (
+        "only 2 of 3 runs given, but the schedule also runs at 2027-01-04T00:00:00+00:00, after the last run given")
+    back = [at(2027, 1, 9), at(2027, 1, 8)]
+    assert refused("0 0 * * *", "UTC", at(2027, 1, 10), back, direction="prev", n=3) == (
+        "only 2 of 3 runs given, but the schedule also runs at 0001-01-01T00:00:00+00:00, before the last run given")
+    assert refused("0 0 * * *", "UTC", at(2027, 1, 10), [], direction="prev", n=1) == (
+        "only 0 of 1 runs given, but the schedule also runs at 0001-01-01T00:00:00+00:00, before the start")
+    assert check("0 0 * * *", "UTC", J1, [], n=0) == cert.Certificate(0, 0, "")  # nothing asked, nothing owed
+
+
+@pytest.mark.parametrize("tz", [timezone(timedelta(hours=14)), timezone(timedelta(hours=-11)), "America/New_York",
+                                "Asia/Manila", "Pacific/Kiritimati", "UTC"])
+@pytest.mark.parametrize("expr", ["0 * * * *", "0 0 * * *", "59 23 31 12 *", "0 0 1 1 *"])
+@pytest.mark.parametrize("start, direction", [(at(1, 1, 1), "next"), (at(1, 1, 2, 12), "prev"), (at(1, 1, 1), "prev"),
+                                              (at(9999, 12, 30), "next"), (at(9999, 12, 31, 23, 59), "next"),
+                                              (at(9999, 12, 31, 23, 59), "prev")])
+def test_v3_the_ends_of_the_calendar(tz, expr, start, direction):
+    """Near years 1 and 9999 the engine returns fewer than n runs (N4): certified, because no other run exists in
+    years 1-9999; and wall times whose instant a datetime cannot hold (00:00 on 1 Jan 0001 at UTC+14) never run."""
+    c = Cron(expr, tz=tz)
+    runs = c.take(start, 3, reverse=direction == "prev")
+    assert check(expr, c.tz, start, runs, direction=direction, n=3).runs == len(runs)
+
+
+def test_v1_certificate_names_the_days_it_read():
+    got = check("0 0 * * *", "UTC", J1, [at(2027, 1, 2), at(2027, 1, 3)], n=2)
+    assert got == cert.Certificate(2, 4, "2026-12-31 to 2027-01-03")  # the day before the start, through the last
+
+
+def test_v5_the_first_missing_run_is_named():
+    span = "the schedule runs then, and it lies inside the answer's span"
+    assert refused("0 * * * *", "UTC", J1, [at(2027, 1, 1, 1), at(2027, 1, 1, 4)]) == \
+        f"missing run 2027-01-01T02:00:00+00:00: {span}"
+    assert refused("0 * * * *", "UTC", at(2027, 1, 1, 5), [at(2027, 1, 1, 4), at(2027, 1, 1, 1)], direction="prev") \
+        == f"missing run 2027-01-01T03:00:00+00:00: {span}"
+
+
+def test_v5_order_and_count_refusals_name_the_run():
+    hours = [at(2027, 1, 1, h) for h in (1, 2, 3)]
+    assert refused("0 * * * *", "UTC", J1, [hours[0], hours[2], hours[1]]) == \
+        "run 3 (2027-01-01T02:00:00+00:00) is out of order or repeated"
+    assert refused("0 * * * *", "UTC", J1, [hours[0], hours[0]]) == \
+        "run 2 (2027-01-01T01:00:00+00:00) is out of order or repeated"
+    assert refused("0 * * * *", "UTC", hours[1], [hours[0]]) == \
+        "run 1 (2027-01-01T01:00:00+00:00) is not after the start"
+    assert refused("0 * * * *", "UTC", hours[1], [hours[2]], direction="prev") == \
+        "run 1 (2027-01-01T03:00:00+00:00) is not before the start"
+    assert refused("0 * * * *", "UTC", J1, hours, n=2) == "3 runs given, 2 asked for"
+    assert refused("0 * * * *", "UTC", J1, [hours[0], at(2027, 1, 1, 1, 30)]) == \
+        "run 2 (2027-01-01T01:30:00+00:00) is not a run of this schedule"
+    assert refused("0 * * * *", "UTC", J1, [datetime(2027, 1, 1, 1)]) == "every time must carry an offset"
+    assert refused("0 * * * *", "UTC", J1, [], direction="sideways") == \
+        "gap must be shift|skip, overlap first|all, direction next|prev"
+    assert refused("0 * * * *", "UTC", J1, [], overlap="both") == \
+        "gap must be shift|skip, overlap first|all, direction next|prev"
+
+
+def test_v1_defaults_and_zone_spellings():
+    assert cert.certify("0 * * * *", "UTC", "shift", "first", J1, [at(2027, 1, 1, 1)]).runs == 1  # direction: next
+    for name in ("utc", "Utc", "UTC"):
+        assert check("0 * * * *", name, J1, [at(2027, 1, 1, 1)], n=1).runs == 1
+
+
+@pytest.mark.parametrize("bad, why", [
+    ("0 0 * FOO *", "cannot read 'FOO'"), ("0 0 1 XYZ *", "cannot read 'XYZ'"), ("0 0 * * JAN", "cannot read 'JAN'"),
+    ("60 * * * *", "'60' is out of range"), ("* * * *", "cannot read '* * * *': it needs 5 fields"),
+    ("0 0 * * 1#6", "cannot read '1#6'"), ("0 0 * * 1#2#3", "cannot read '1#2#3'"), ("0 0 * * L", "cannot read 'L'"),
+    ("1-2-3 * * * *", "cannot read '2-3'"), ("5-1 * * * *", "cannot read '5-1': reversed range"),
+    ("*/0 * * * *", "cannot read '*/0'"), ("*/x * * * *", "cannot read '*/x'"),
+])
+def test_v5_reader_refusals_say_what_they_could_not_read(bad, why):
+    assert refused(bad, "UTC", J1, []) == why
+
+
+@pytest.mark.parametrize("expr", [
+    "0 0 L,15 * *", "0 0 15,L * *", "0 0 * * 5L,1", "0 0 * * 1,5L", "0 0 * * 1#2,3", "0 0 * * 3,1#2", "0 0 * * FRIL",
+    "0 0 * * 7L", "0 0 * * 05L", "0 0 * * TUE-SUN/3", "0 0 * * MON-SUN", "0 0 * * SUN-SUN", "0 0 * * */3",
+    "0 0 ? * 7", "0 0 L 2 *", "0 0 29 2 *", "0 0 * 2 2#5", "0 0 1 2 *", "0 0 */10 * 1-3",
+])
+@pytest.mark.parametrize("year", [1999, 2096])  # 2000 is a leap year; 2100 is not
+def test_v4_reader_and_day_rules_agree_with_the_engine(expr, year):
+    """Every special item the reader handles, mixed with plain ones in both orders, over leap and non-leap years."""
+    start = at(year, 1, 1)
+    for direction in ("next", "prev"):
+        runs = Cron(expr).take(start, 12, reverse=direction == "prev")
+        assert len(runs) == 12
+        assert check(expr, "UTC", start, runs, direction=direction, n=12).runs == 12
+        assert refused(expr, "UTC", start, runs[:-1], direction=direction, n=12).startswith("only 11 of 12")
+
+
+def test_v4_leap_february_in_the_checker():
+    """2096 is a leap year, 2100 is not: a forged 29 February 2100 is refused, and the real last days certify."""
+    start = at(2099, 12, 31)
+    real = [at(2100, 2, 28), at(2101, 2, 28)]
+    assert check("0 0 L 2 *", "UTC", start, real, n=2).runs == 2
+    assert refused("0 0 L 2 *", "UTC", start, [at(2100, 2, 27, 0)]) == \
+        "run 1 (2100-02-27T00:00:00+00:00) is not a run of this schedule"
+    assert refused("0 0 28 2 *", "UTC", at(2096, 2, 27), [at(2096, 2, 28), at(2096, 2, 29)]) == \
+        "run 2 (2096-02-29T00:00:00+00:00) is not a run of this schedule"
+
+
+def test_v4_day_matches_checks_the_month_itself():
+    rule = cert.read("0 0 * 1 *")
+    assert cert.day_matches(rule, datetime(2027, 1, 31).date())
+    assert not cert.day_matches(rule, datetime(2027, 2, 1).date())
+
+
+def test_v5_from_json_defaults_and_n():
+    base = {"expression": "0 * * * *", "from": "2027-01-01T00:00:00+00:00", "runs": ["2027-01-01T01:00:00+00:00"]}
+    assert cert.from_json(base) == cert.Certificate(1, 2, "2026-12-31 to 2027-01-01")  # UTC, shift, first, next
+    assert cert.from_json(dict(base, n=1)).runs == 1
+    with pytest.raises(cert.Refused, match="^only 1 of 2 runs given"):
+        cert.from_json(dict(base, n=2))
+    with pytest.raises(cert.Refused, match="^bad answer file: 'from'$"):
+        cert.from_json({"runs": []})
+    with pytest.raises(cert.Refused, match="^bad answer file: "):
+        cert.from_json(dict(base, n="two"))
+    ny = dict(base, tz="America/New_York", runs=["2026-12-31T20:00:00-05:00"])
+    assert cert.from_json(ny).runs == 1
+    skip = {"expression": "30 2 * * *", "tz": "America/New_York", "from": "2027-03-14T05:00:00+00:00",
+            "runs": ["2027-03-15T02:30:00-04:00"], "n": 1}
+    with pytest.raises(cert.Refused, match="^missing run 2027-03-14T03:00:00-04:00"):
+        cert.from_json(skip)  # gap defaults to shift
+    assert cert.from_json(dict(skip, gap="skip")).runs == 1
+    both = {"expression": "30 1 * * *", "tz": "America/New_York", "from": "2027-11-07T04:00:00+00:00",
+            "runs": ["2027-11-07T01:30:00-04:00", "2027-11-07T01:30:00-05:00"]}
+    with pytest.raises(cert.Refused, match="is not a run of this schedule"):
+        cert.from_json(both)  # overlap defaults to first
+    assert cert.from_json(dict(both, overlap="all")).runs == 2
+    back = dict(base, runs=["2026-12-31T23:00:00+00:00"])
+    with pytest.raises(cert.Refused, match="is not after the start"):
+        cert.from_json(back)  # direction defaults to next
+    assert cert.from_json(dict(back, direction="prev")).runs == 1

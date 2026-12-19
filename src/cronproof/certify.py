@@ -79,9 +79,7 @@ def read(expression: str) -> Rule:
     rule = Rule()
     targets = (rule.minutes, rule.hours, rule.doms, rule.months, rule.dows)
     for which, part in enumerate(parts):
-        lo, hi = _BOUNDS[which]
-        if which == 4:
-            hi = 6 if part[:1] in "*?" else 7
+        lo, hi = _BOUNDS[which]  # day-of-week runs 0-7: '*' then reads as 0-7, and 7 folds into 0 (Sunday)
         for item in part.split(","):
             up = item.upper()
             if which == 2 and up == "L":
@@ -116,8 +114,8 @@ def read(expression: str) -> Rule:
                 b = hi if step else a
             values = range(a, b + 1, n)
             targets[which].update(v % 7 for v in values) if which == 4 else targets[which].update(values)
-    rule.dom_star = parts[2][:1] in "*?"
-    rule.dow_star = parts[4][:1] in "*?"
+    rule.dom_star = parts[2].startswith(("*", "?"))
+    rule.dow_star = parts[4].startswith(("*", "?"))
     return rule
 
 
@@ -146,15 +144,14 @@ def _readings(wall: datetime, tz) -> list:
     out = []
     for fold in (0, 1):
         instant = wall.replace(tzinfo=tz, fold=fold).astimezone(UTC)
-        if instant.astimezone(tz).replace(tzinfo=None, fold=0) == wall and instant not in out:
+        if instant.astimezone(tz).replace(tzinfo=None) == wall and instant not in out:
             out.append(instant)
     return sorted(out)
 
 
 def _gap_end(wall: datetime, tz) -> datetime:
     """The first instant after the gap that swallows `wall`: the first instant whose local time is past it."""
-    a, b = sorted(wall.replace(tzinfo=tz, fold=f).astimezone(UTC) for f in (0, 1))
-    lo, hi = a - timedelta(seconds=1), b  # local(lo) < wall < local(hi)
+    lo, hi = sorted(wall.replace(tzinfo=tz, fold=f).astimezone(UTC) for f in (0, 1))  # local(lo) < wall < local(hi)
     while hi - lo > timedelta(seconds=1):
         mid = lo + timedelta(seconds=(hi - lo) // timedelta(seconds=1) // 2)
         if mid.astimezone(tz).replace(tzinfo=None) > wall:
@@ -172,11 +169,14 @@ def day_runs(rule: Rule, d: date, tz, gap: str, overlap: str) -> set:
     for h in sorted(rule.hours):
         for m in sorted(rule.minutes):
             wall = datetime(d.year, d.month, d.day, h, m)
-            found = _readings(wall, tz)
-            if found:
-                out.update(found if overlap == "all" else found[:1])
-            elif gap == "shift":
-                out.add(_gap_end(wall, tz))
+            try:
+                found = _readings(wall, tz)
+                if found:
+                    out.update(found if overlap == "all" else found[:1])
+                elif gap == "shift":
+                    out.add(_gap_end(wall, tz))
+            except OverflowError:  # its instant is before year 1 or after 9999 (00:00 on 1 Jan 0001 at UTC+14)
+                continue
     return out
 
 
@@ -189,18 +189,27 @@ def can_ever_run(rule: Rule) -> bool:
 
 
 def _days(lo: date, hi: date, months: set):
-    """The calendar days from lo to hi, skipping whole months that cannot match."""
+    """The calendar days from lo to hi (lo <= hi) in the given months, jumping over whole months that are not."""
     d = lo
-    while d <= hi:
-        if d.month not in months:
-            d = date(d.year + (d.month == 12), d.month % 12 + 1, 1) if d.year < 9999 or d.month < 12 else hi
-            if d == hi and hi.month not in months:
+    while True:
+        if d.month in months:
+            yield d
+            if d == hi:
                 return
-            continue
-        yield d
-        if d == date.max:
+            d += timedelta(days=1)
+        elif (d.year, d.month) == (hi.year, hi.month):
             return
-        d += timedelta(days=1)
+        else:
+            d = date(d.year + d.month // 12, d.month % 12 + 1, 1)
+
+
+def _local_date(t: datetime, tz) -> date:
+    """The date of instant t on the wall clocks of tz, clamped to years 1-9999 (00:00 UTC on 1 January of year 1
+    is still 31 December of year 0 in New York)."""
+    try:
+        return t.astimezone(tz).date()
+    except OverflowError:
+        return date.min if t.year == 1 else date.max
 
 
 @dataclass
@@ -214,7 +223,8 @@ def certify(expression: str, tz, gap: str, overlap: str, start: datetime, runs: 
             direction: str = "next", n: int | None = None) -> Certificate:
     """Raise Refused unless `runs` is exactly the first len(runs) runs after `start` (before it, for prev).
 
-    With n given, an answer shorter than n is certified only for a schedule that can never run.
+    With n given, the answer must hold exactly n runs, or fewer only when the schedule has no other run in years
+    1-9999 beyond the last one given (V3): a schedule that never runs, or the last runs before the calendar ends.
     """
     if gap not in ("shift", "skip") or overlap not in ("first", "all") or direction not in ("next", "prev"):
         raise Refused("gap must be shift|skip, overlap first|all, direction next|prev")
@@ -234,19 +244,28 @@ def certify(expression: str, tz, gap: str, overlap: str, start: datetime, runs: 
             raise Refused(f"run {i + 1} ({runs[i].isoformat()}) is not {'after' if forward else 'before'} the start")
         if i and ((r <= utc[i - 1]) if forward else (r >= utc[i - 1])):
             raise Refused(f"run {i + 1} ({runs[i].isoformat()}) is out of order or repeated")
-    if not utc:
-        if n is not None and n > 0 and can_ever_run(rule):
-            raise Refused("the answer is empty, but the schedule does run on some days")
-        return Certificate(0, 0, "never: no day of any year matches")
-    if n is not None and len(utc) < n and not can_ever_run(rule):
-        raise Refused("impossible: runs given for a schedule that never runs")
     if n is not None and len(utc) > n:
         raise Refused(f"{len(utc)} runs given, {n} asked for")
+    cert = _check_span(rule, tz, gap, overlap, start, runs, utc, forward) if utc else Certificate(0, 0, "")
     if n is not None and len(utc) < n:
-        raise Refused(f"only {len(utc)} of {n} runs given; a shorter answer is not certified")
+        edge = utc[-1] if utc else start
+        more = _run_beyond(rule, tz, gap, overlap, edge, forward)
+        if more is not None:
+            raise Refused(f"only {len(utc)} of {n} runs given, but the schedule also runs at "
+                          f"{more.astimezone(tz).isoformat()}, {'after' if forward else 'before'} "
+                          f"{'the last run given' if utc else 'the start'}")
+    return cert
+
+
+def _check_span(rule, tz, gap, overlap, start, runs, utc, forward) -> Certificate:
+    """V1 and V4 for a non-empty answer: the runs inside its span are exactly the schedule's runs there."""
     first, last = (start, utc[-1]) if forward else (utc[-1], start)
-    lo = first.astimezone(tz).date() - timedelta(days=1) if first.date() > date.min else first.date()
-    hi = last.astimezone(tz).date() + timedelta(days=1) if last.date() < date.max else last.date()
+    # A wall-clock minute on day D gives an instant on day D, or later when a DST gap moves it (Apia's skipped day
+    # moves a whole day's runs to the next midnight), never earlier. So the days to read are first's day minus one
+    # through last's day.
+    lo = _local_date(first, tz)
+    lo = lo - timedelta(days=1) if lo > date.min else lo
+    hi = _local_date(last, tz)
     expected, checked = [], 0
     for d in _days(lo, hi, rule.months):
         checked += 1
@@ -264,6 +283,27 @@ def certify(expression: str, tz, gap: str, overlap: str, start: datetime, runs: 
         if r not in wanted:
             raise Refused(f"run {i + 1} ({runs[i].isoformat()}) is not a run of this schedule")
     return Certificate(len(utc), checked, f"{lo.isoformat()} to {hi.isoformat()}")
+
+
+def _run_beyond(rule, tz, gap, overlap, edge: datetime, forward: bool):
+    """A run after `edge` (before it, if not forward) in years 1-9999, or None if the schedule has none there.
+
+    Forward, this is the first run after edge. Backward, it is the earliest run of all, which is enough to show
+    that a short answer left runs out. Every day shape recurs within 400 years, so a schedule that can run is
+    found within that, and the scan reaches the end of the calendar only near it.
+    """
+    if not can_ever_run(rule):
+        return None
+    if forward:
+        lo = _local_date(edge, tz)
+        days = _days(lo - timedelta(days=1) if lo > date.min else lo, date.max, rule.months)
+    else:
+        days = _days(date.min, _local_date(edge, tz), rule.months)
+    for d in days:
+        found = sorted(r for r in day_runs(rule, d, tz, gap, overlap) if (r > edge if forward else r < edge))
+        if found:
+            return found[0]
+    return None
 
 
 def from_json(obj: dict) -> Certificate:
@@ -294,7 +334,10 @@ def main(argv=None) -> int:
     except Refused as e:
         print(f"REFUSED: {e}")
         return 1
-    print(f"CERTIFIED: {cert.runs} runs; every matching minute of {cert.days_checked} days ({cert.span}) checked")
+    if cert.runs:
+        print(f"CERTIFIED: {cert.runs} runs; every matching minute of {cert.days_checked} days ({cert.span}) checked")
+    else:
+        print("CERTIFIED: no runs, and the schedule has none in years 1-9999 beyond the start")
     return 0
 
 

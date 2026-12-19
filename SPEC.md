@@ -114,8 +114,9 @@ engine (no import from the package, its own reader for expressions, no next-run 
   overlap policies, and no run of the schedule lies between the start and the last time of the answer.
 - **V2. Order.** The times must be strictly after the start (before it, for `prev`), strictly increasing in real time
   (decreasing for `prev`) and never repeated.
-- **V3. Count.** With `n` given, the answer must have exactly `n` times, unless the schedule can never run, in which
-  case it must be empty. An empty answer for a schedule that does run on some day is refused.
+- **V3. Count.** With `n` given, the answer must have exactly `n` times, or fewer only when the schedule has no
+  other run in years 1-9999 beyond the last time given (a schedule that never runs, or the last runs before the
+  calendar ends, N4). A short answer is refused with a run it left out.
 - **V4. Day by day.** The checker reads every calendar day in the answer's span (plus one day on each side), decides
   whether the day matches by D1-D6, and turns each matching wall-clock minute into instants with `zoneinfo` directly:
   no jumps, no heap, no bounds that could hide an engine bug.
