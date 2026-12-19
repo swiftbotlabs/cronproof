@@ -117,9 +117,11 @@ engine (no import from the package, its own reader for expressions, no next-run 
 - **V3. Count.** With `n` given, the answer must have exactly `n` times, or fewer only when the schedule has no
   other run in years 1-9999 beyond the last time given (a schedule that never runs, or the last runs before the
   calendar ends, N4). A short answer is refused with a run it left out.
-- **V4. Day by day.** The checker reads every calendar day in the answer's span (plus one day on each side), decides
+- **V4. Day by day.** The checker reads every calendar day in the answer's span (and the day before it), decides
   whether the day matches by D1-D6, and turns each matching wall-clock minute into instants with `zoneinfo` directly:
-  no jumps, no heap, no bounds that could hide an engine bug.
+  no jumps, no heap, no bounds that could hide an engine bug. For a minute inside a gap, it finds where the gap ends
+  by bisection to the second, since offsets, and so gap ends, are whole seconds (Liberia's 1972 change ended at
+  00:44:30).
 - **V5. Refusals say why.** A refused answer names the first missing, extra, misordered or out-of-range time.
   `python -m cronproof.certify FILE` exits 0 when certified, 1 when refused, 2 when the file cannot be read.
   `cronproof next|prev ... --certify` runs the check on its own answer and exits 3 if it is ever refused.
