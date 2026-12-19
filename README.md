@@ -11,9 +11,9 @@ checker that certifies every answer it gives. Its behaviour is written down firs
 
 | | |
 | --- | --- |
-| Tests | **@TESTS@**, one command on Linux, macOS and Windows: `python test.py` |
+| Tests | **770**, one command on Linux, macOS and Windows: `python test.py` |
 | CI | [.github/workflows/ci.yml](.github/workflows/ci.yml): Ubuntu, macOS, Windows x Python 3.11 and 3.14 |
-| Mutation testing | **@MUT_KILLED@ of @MUT_TOTAL@** mutants killed; the other @MUT_EQUIV@ are equivalent, each listed with its reason ([docs/mutation.md](docs/mutation.md)); `python tools/mutation.py` reproduces it and fails on any unexplained survivor |
+| Mutation testing | **3304 of 3331** mutants killed; the other 27 are equivalent, each listed with its reason ([docs/mutation.md](docs/mutation.md)); `python tools/mutation.py` reproduces it and fails on any unexplained survivor |
 | Planted bugs | 25 of 25 caught ([docs/plant_bugs.txt](docs/plant_bugs.txt)) |
 | Independent checker | every `next`/`prev` answer can be certified by a second implementation that shares no code with the engine (`--certify`) |
 | Against other libraries | 168 DST cases + 24 hostile cases vs croniter 8.0.0 and APScheduler 3.11.3, and the real cronie 1.7.2 daemon on a fake clock ([docs/hostile.md](docs/hostile.md)) |
@@ -26,7 +26,7 @@ python test.py
 ```
 
 `test.py` (standard library only) makes a virtualenv in `.venv`, installs the package with its test extras (pytest,
-Hypothesis) and runs the whole suite: @TESTS@ tests in about @SECONDS@ seconds. It works the same on Linux, macOS and
+Hypothesis) and runs the whole suite: 770 tests in about 55 seconds. It works the same on Linux, macOS and
 Windows (use `py test.py` or `python3 test.py` if that is what your Python is called). Needs Python 3.11 or newer.
 Extra arguments go to pytest: `python test.py -k dst -v`. `./test.sh` does the same.
 
@@ -212,12 +212,15 @@ before comparing results across a DST change (`tests/test_dst.py::test_n3_fold_i
    policies, and the independent checker must certify them. Other properties: `next(t) > t`, `prev(next(t)) <= t`,
    no run is skipped before `next(t)`, the day rules match the oracle for all 12 months of random years in 1..9999,
    the canonical form re-parses to the same schedule, and any text at all either parses or raises `CronError`.
-4. **Mutation testing** ([docs/mutation.md](docs/mutation.md)). mutmut 3.10 made @MUT_TOTAL@ small changes to the
-   package, one at a time (`<` to `<=`, a number plus one, a string changed, an argument dropped...), and ran the
-   tests against each. @MUT_KILLED@ were caught. The other @MUT_EQUIV@ cannot be caught by any input (for example `>`
-   changed to `>=` when comparing with a wall time inside a DST gap, which no instant ever reads), and each is listed
-   with that reason. Working through the survivors found real bugs, now fixed: `explain` said "every every day of the week",
-   "every the last Friday" and "June 31", and a gap that ends on a second (Liberia, 1972) was read to the minute.
+4. **Mutation testing** ([docs/mutation.md](docs/mutation.md)). mutmut 3.10 made 3331 small changes to the package,
+   one at a time (`<` to `<=`, a number plus one, a string changed, an argument dropped...), and ran the tests against
+   each. 3304 were caught (38 of them because the tests stopped finishing: a loop that never ends, or a scan of the
+   whole calendar). The other 27 cannot be caught by any input (for example `>` changed to `>=` when comparing with a
+   wall time inside a DST gap, which no instant ever reads), and each is listed with that reason. Working through the
+   survivors found real bugs, now fixed: `explain` said "every every day of the week", "every the last Friday" and
+   "June 31", and a gap that ends on a second (Liberia, 1972) was read to the minute. It also found code no test
+   reached, now tested: runs held back by a DST overlap in the first and last hour of the calendar, and a schedule
+   that can only run in a 28-day February.
 5. **Planted bugs.** `python tools/plant_bugs.py` plants 25 realistic bugs one at a time (overlap on the wrong pass,
    the gap read with the wrong offset, the `*/2` day rule, `L` always the 31st, leap years forgotten, `>=` instead of
    `>`, wall-clock instead of real-time ordering...) and checks that the suite fails for each: 25 of 25 caught.
@@ -294,7 +297,7 @@ partly for that reason: they check the code and the tests instead of trusting th
 ## When it was written
 
 Every commit is after the start of the event (18 December 2026, 18:00 UTC): the first, the spec, is at 18:13 UTC,
-and `git log --format='%aI %s'` lists the rest (@COMMITS@ commits). Some commits show the builder's local time
+and `git log --format='%aI %s'` lists the rest (36 commits). Some commits show the builder's local time
 (+05:30); 23:43 +05:30 is 18:13 UTC.
 
 ## Layout
