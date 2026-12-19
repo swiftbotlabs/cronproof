@@ -4,7 +4,7 @@ Produced by `python tools/mutation.py` (mutmut==3.10.0, 2 workers, TZ=Pacific/Ch
 
 ```
 mutants: 3331
-killed: 3304 (3267 by a failing test, 36 by a timeout, 1 by a crash)
+killed: 3304 (3266 by a failing test, 37 by a timeout, 1 by a crash)
 survived: 27, of which listed as equivalent with a reason: 27
 score: 3304/3331 killed; 3331/3331 killed or explained
 GATE: PASS
@@ -64,6 +64,7 @@ mutmut stops a mutant when its tests run past 4 times their normal time, and cou
 - `cronproof._parse.x__runs__mutmut_28` (segfault)
 - `cronproof._parse.x__starred__mutmut_21` (timeout)
 - `cronproof._parse.x__starred__mutmut_25` (timeout)
+- `cronproof._parse.x_canonical__mutmut_45` (timeout)
 - `cronproof._search.x__last_at_or_before__mutmut_7` (timeout)
 - `cronproof._search.x_iter_after__mutmut_10` (timeout)
 - `cronproof._search.x_iter_after__mutmut_13` (timeout)
