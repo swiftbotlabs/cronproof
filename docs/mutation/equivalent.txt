@@ -1,0 +1,2 @@
+# Surviving mutants that no input can tell apart from the original, one per line: `mutant-name  reason`.
+# tools/mutation.py fails if a survivor is missing here, or if a mutant listed here is now killed.

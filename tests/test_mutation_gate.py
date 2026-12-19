@@ -1,0 +1,55 @@
+"""The mutation gate (tools/mutation.py) fails closed: an unexplained survivor, a stale excuse, an unknown status or
+an empty run all fail it; only a run where every survivor is explained passes."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+TOOL = Path(__file__).resolve().parents[1] / "tools" / "mutation.py"
+spec = importlib.util.spec_from_file_location("mutation_tool", TOOL)
+mutation = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mutation)
+
+A, B, C = "cronproof._parse.x_f__mutmut_1", "cronproof._parse.x_f__mutmut_2", "cronproof._zone.x_g__mutmut_3"
+
+
+def test_all_killed_passes():
+    lines, ok = mutation.gate({A: "killed", B: "timeout"}, {})
+    assert ok and lines[-1] == "GATE: PASS" and "score: 2/2 killed; 2/2 killed or explained" in lines
+
+
+def test_explained_survivor_passes():
+    lines, ok = mutation.gate({A: "killed", B: "survived"}, {B: "weekday 7 and 0 are the same day"})
+    assert ok and "score: 1/2 killed; 2/2 killed or explained" in lines
+
+
+@pytest.mark.parametrize("statuses, equivalent, why", [
+    ({A: "killed", B: "survived"}, {}, "UNEXPLAINED survivor: " + B),         # the positive control
+    ({A: "killed", B: "no tests"}, {}, "UNEXPLAINED survivor: " + B),
+    ({A: "killed", B: "not checked"}, {}, "UNEXPLAINED survivor: " + B),     # an interrupted run is not a pass
+    ({A: "killed"}, {A: "stale"}, "STALE entry"),
+    ({A: "killed"}, {C: "not generated any more"}, "STALE entry"),
+    ({A: "weird"}, {}, "UNKNOWN status 'weird'"),
+    ({}, {}, "score: no mutants"),                                          # 0 checked is a failure
+])
+def test_gate_fails_closed(statuses, equivalent, why):
+    lines, ok = mutation.gate(statuses, equivalent)
+    assert not ok and lines[-1] == "GATE: FAIL" and any(why in line for line in lines), lines
+
+
+def test_equivalent_file_needs_a_reason_and_no_duplicates(tmp_path):
+    f = tmp_path / "eq.txt"
+    f.write_text(f"# comment\n\n{A}  same value\n{B}\tcomment-free tab reason\n", encoding="utf-8")
+    assert mutation.load_equivalent(f) == {A: "same value", B: "comment-free tab reason"}
+    f.write_text(f"{A}\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="has no reason"):
+        mutation.load_equivalent(f)
+    f.write_text(f"{A} one\n{A} two\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="listed twice"):
+        mutation.load_equivalent(f)
+
+
+def test_the_real_list_parses_and_names_only_mutants():
+    for name, reason in mutation.load_equivalent().items():
+        assert name.startswith("cronproof.") and "__mutmut_" in name and len(reason) > 10, name

@@ -28,7 +28,7 @@ addopts = "-q"
 # Reproduce with: python tools/mutation.py   (see docs/mutation.md)
 source_paths = ["src"]
 # Two tests read source text, which mutmut rewrites (it adds its own imports): they guard the planted-bug list and
-# certify.py's imports, not behaviour, so they are left out of mutant runs.
-pytest_add_cli_args = ["--ignore=tests/test_plant_bugs_list.py",
+# certify.py's imports, not behaviour, so they are left out of mutant runs, as is the test of the mutation gate itself.
+pytest_add_cli_args = ["--ignore=tests/test_plant_bugs_list.py", "--ignore=tests/test_mutation_gate.py",
                        "--deselect=tests/test_certify.py::test_v4_checker_imports_nothing_from_cronproof",
                        "-p", "no:cacheprovider"]
