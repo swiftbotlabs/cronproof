@@ -90,7 +90,9 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("-n", type=_count, default=5, help=f"how many (1-{MAX_N}, default 5)")
         sp.add_argument("--gap", choices=("shift", "skip"), default="shift")
         sp.add_argument("--overlap", choices=("first", "all"), default="first")
-        sp.add_argument("--json", action="store_true", help="print a JSON array")
+        sp.add_argument("--json", action="store_true", help="print a JSON array (an answer object with --certify)")
+        sp.add_argument("--certify", action="store_true",
+                        help="check the answer with the independent checker (SPEC V); exit 3 if it is refused")
     sp = sub.add_parser("explain", help="say in English what the schedule does")
     sp.add_argument("expression")
     sp = sub.add_parser("check", help="warn about surprising behaviour, including DST")
@@ -123,6 +125,8 @@ def run(argv) -> int:
             print(f"{f.level}: {f.message}")
         return 1 if any(f.level == "error" for f in findings) else 0
     times = cron.take(start, args.n, reverse=args.cmd == "prev")
+    if args.certify:
+        return _certified(args, cron, start, times)
     if args.json:
         print(json.dumps([t.isoformat() for t in times]))
     else:
@@ -130,6 +134,30 @@ def run(argv) -> int:
             print(t.isoformat())
         if not times:
             print("no run times" + ("" if cron.can_fire else ": this schedule can never run"), file=sys.stderr)
+    return 0
+
+
+def _certified(args, cron, start, times) -> int:
+    """V5: hand the answer to cronproof.certify, which shares no code with the engine, and report its verdict."""
+    from .certify import Refused, from_json
+
+    answer = {"expression": args.expression, "tz": zone_name(cron.tz), "gap": args.gap, "overlap": args.overlap,
+              "direction": args.cmd, "from": start.isoformat(), "n": args.n, "runs": [t.isoformat() for t in times]}
+    if args.json:
+        print(json.dumps(answer, indent=2))
+    else:
+        for t in times:
+            print(t.isoformat())
+    try:
+        cert = from_json(answer)
+    except Refused as e:  # pragma: no cover - reaching this means the engine is wrong; tests plant bugs to get here
+        print(f"cronproof: REFUSED by the independent checker: {e}", file=sys.stderr)
+        return 3
+    if cert.runs:
+        print(f"certified: {cert.runs} runs; every matching minute of {cert.days_checked} days checked independently",
+              file=sys.stderr)
+    else:
+        print("certified: no runs, and the independent checker finds no day of any year that matches", file=sys.stderr)
     return 0
 
 

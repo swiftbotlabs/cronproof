@@ -105,6 +105,24 @@ A schedule names wall-clock minutes in one IANA time zone (default UTC). A fire 
   rule (D1), a schedule that never fires or fires less than once a year, and the real dates in the next 2 years when
   a DST gap or overlap changes when the job runs in `--tz`.
 
+## V: an answer anyone can check (added 19 December)
+
+A list of run times printed by `next` or `prev` can be checked by `cronproof.certify`, which shares no code with the
+engine (no import from the package, its own reader for expressions, no next-run search).
+
+- **V1. Exact.** An answer is certified only if every time in it is a run of the schedule under the stated gap and
+  overlap policies, and no run of the schedule lies between the start and the last time of the answer.
+- **V2. Order.** The times must be strictly after the start (before it, for `prev`), strictly increasing in real time
+  (decreasing for `prev`) and never repeated.
+- **V3. Count.** With `n` given, the answer must have exactly `n` times, unless the schedule can never run, in which
+  case it must be empty. An empty answer for a schedule that does run on some day is refused.
+- **V4. Day by day.** The checker reads every calendar day in the answer's span (plus one day on each side), decides
+  whether the day matches by D1-D6, and turns each matching wall-clock minute into instants with `zoneinfo` directly:
+  no jumps, no heap, no bounds that could hide an engine bug.
+- **V5. Refusals say why.** A refused answer names the first missing, extra, misordered or out-of-range time.
+  `python -m cronproof.certify FILE` exits 0 when certified, 1 when refused, 2 when the file cannot be read.
+  `cronproof next|prev ... --certify` runs the check on its own answer and exits 3 if it is ever refused.
+
 ## Out of scope (rejected with a clear error, or not handled)
 
 - Seconds and year fields (Quartz, AWS), `W` (nearest weekday), `L-n` offsets, `@reboot`.
