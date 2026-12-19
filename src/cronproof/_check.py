@@ -37,7 +37,7 @@ def check(cron, start: datetime, years: int = 2) -> list:
     dom_restricted, dow_restricted = not f.dom_star, not f.dow_star
     if dom_restricted and dow_restricted:
         out.append(Finding("warning", "or-rule",
-                           f"both day fields are set, so cron runs on {_dom_phrase(f)} OR on every {_dow_phrase(f)}, "
+                           f"both day fields are set, so cron runs on {_dom_phrase(f)} OR on {_dow_phrase(f, every=True)}, "
                            "not only on days that match both"))
     dom_starred_partial = f.dom_star and (len(f.doms) < 31 or f.dom_last)
     dow_starred_partial = f.dow_star and (len(f.dows) < 7 or f.dow_nth)
@@ -51,7 +51,7 @@ def check(cron, start: datetime, years: int = 2) -> list:
 
 
 def _dst_findings(cron, start, years):
-    t0 = to_instant(start)
+    t0 = to_instant(start).replace(second=0, microsecond=0)  # whole minutes, so transitions land on whole seconds
     try:
         t1 = t0 + timedelta(days=366 * years)
     except OverflowError:
@@ -69,7 +69,7 @@ def _dst_findings(cron, start, years):
         lo_wall, hi_wall = sorted((when + before, when + after))
         hit = []
         w = next_wall(cron._sorted, lo_wall)
-        while w is not None and w < hi_wall and len(hit) < 61:
+        while w is not None and w < hi_wall:  # a gap or overlap lasts hours at most (a whole day in Apia, 2011)
             hit.append(w)
             w = next_wall(cron._sorted, w + timedelta(minutes=1))
         if not hit:

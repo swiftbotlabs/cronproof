@@ -154,7 +154,8 @@ def _certified(args, cron, start, times) -> int:
         print(f"cronproof: REFUSED by the independent checker: {e}", file=sys.stderr)
         return 3
     if cert.runs:
-        print(f"certified: {cert.runs} runs; every matching minute of {cert.days_checked} days checked independently",
+        runs = f"{cert.runs} run" + ("s" if cert.runs > 1 else "")
+        print(f"certified: {runs}; every matching minute of {cert.days_checked} days checked independently",
               file=sys.stderr)
     else:
         print("certified: no runs, and the independent checker finds none in years 1-9999", file=sys.stderr)

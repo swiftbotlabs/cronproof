@@ -32,7 +32,7 @@ def get_zone(tz) -> tzinfo:
 
 
 def zone_name(tz: tzinfo) -> str:
-    return getattr(tz, "key", None) or str(tz)
+    return str(tz)  # a ZoneInfo prints its key ("Europe/London"), timezone.utc prints "UTC"
 
 
 def is_fixed(tz: tzinfo) -> bool:
@@ -40,8 +40,20 @@ def is_fixed(tz: tzinfo) -> bool:
 
 
 def to_wall(instant: datetime, tz: tzinfo) -> datetime:
-    """Naive UTC instant -> naive local wall time."""
-    return instant.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None, fold=0)
+    """Naive UTC instant -> naive local wall time (its fold is meaningless: naive times compare without it)."""
+    return instant.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None)
+
+
+def _first_true(lo: datetime, hi: datetime, past) -> datetime:
+    """The first whole second in (lo, hi] at which past() holds, given that it fails at lo, holds at hi and, once it
+    holds, keeps holding. lo and hi are whole seconds (zone offsets are whole seconds)."""
+    while hi - lo > ONE_SECOND:
+        mid = lo + (hi - lo) // 2 // ONE_SECOND * ONE_SECOND
+        if past(mid):
+            hi = mid
+        else:
+            lo = mid
+    return hi
 
 
 def classify(wall: datetime, tz: tzinfo):
@@ -51,29 +63,17 @@ def classify(wall: datetime, tz: tzinfo):
     overlap: two instants, earlier first (T3)
     gap:     one instant, the first instant after the gap (T2)
     """
-    if is_fixed(tz):
-        return NORMAL, (wall - tz.utcoffset(None),)
     off0 = wall.replace(tzinfo=tz, fold=0).utcoffset()
     off1 = wall.replace(tzinfo=tz, fold=1).utcoffset()
     if off0 == off1:
         return NORMAL, (wall - off0,)
     a, b = sorted((wall - off0, wall - off1))
-    if to_wall(a, tz) == wall and to_wall(b, tz) == wall:
+    if to_wall(a, tz) == wall:  # then b reads as `wall` too: in a gap neither reading does
         return OVERLAP, (a, b)
-    # Gap: walls before the transition are < wall, walls after it are > wall. Binary search the first instant
-    # whose wall time is past `wall`, to the second (transitions in some zones are not on whole minutes).
-    lo, hi = a, b
-    if to_wall(lo, tz) > wall or to_wall(hi, tz) <= wall:  # pragma: no cover - would mean tzdata is inconsistent
-        raise ValueError(f"cannot place {wall} in {zone_name(tz)}")
-    while hi - lo > ONE_SECOND:
-        mid = lo + (hi - lo) // 2
-        mid = mid.replace(microsecond=0)
-        if mid <= lo:
-            mid = lo + ONE_SECOND
-        if to_wall(mid, tz) > wall:
-            hi = mid
-        else:
-            lo = mid
+    # Gap: a is before the transition and reads earlier than `wall`, b is after it and reads later. The first
+    # instant after the gap is the first second whose wall time is past `wall` (some transitions are not on whole
+    # minutes).
+    hi = _first_true(a, b, lambda t: to_wall(t, tz) > wall)
     return GAP, (hi,)
 
 
@@ -92,13 +92,11 @@ def to_instant(t: datetime) -> datetime:
 
 
 def transitions(tz: tzinfo, start: datetime, end: datetime, probe: timedelta = timedelta(hours=1)):
-    """Offset changes of `tz` between two naive UTC instants: [(instant, offset_before, offset_after)].
+    """Offset changes of `tz` between two naive UTC instants (whole seconds): [(instant, offset_before, offset_after)].
 
     Probes every hour and bisects to the second, so an offset that lasted less than an hour would be missed. Used
     only for the `check` report; next() and prev() do not depend on it.
     """
-    if is_fixed(tz):
-        return []
     out = []
     t = start
     off = to_aware(t, tz).utcoffset()
@@ -106,15 +104,6 @@ def transitions(tz: tzinfo, start: datetime, end: datetime, probe: timedelta = t
         nxt = min(t + probe, end)
         off2 = to_aware(nxt, tz).utcoffset()
         if off2 != off:
-            lo, hi = t, nxt
-            while hi - lo > ONE_SECOND:
-                mid = (lo + (hi - lo) / 2).replace(microsecond=0)
-                if mid <= lo:
-                    mid = lo + ONE_SECOND
-                if to_aware(mid, tz).utcoffset() == off:
-                    lo = mid
-                else:
-                    hi = mid
-            out.append((hi, off, off2))
+            out.append((_first_true(t, nxt, lambda u: to_aware(u, tz).utcoffset() != off), off, off2))
         t, off = nxt, off2
     return out

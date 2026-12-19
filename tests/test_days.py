@@ -117,3 +117,28 @@ def test_year_types_every_year_vs_not():
     assert len(year_types_without_fire(Cron("0 0 13 * 5").fields)) == 0      # OR rule: every Friday
     # 1#5 in February: only leap years that start on a Friday (so Feb 1 is a Monday) have a fifth February Monday
     assert len(year_types_without_fire(Cron("0 0 * 2 1#5").fields)) == 13
+
+
+# ---- year types (check's "rare" warning), worked out by hand ----
+# A year is (leap?, cron weekday of 1 January). March 1 falls 59 days (60 in a leap year) after 1 January, so its
+# weekday is jan1 + 3 (jan1 + 4 in a leap year), mod 7. A 31-day month has five Mondays when it starts on Saturday,
+# Sunday or Monday (cron 6, 0, 1).
+
+def test_year_types_every_year():
+    assert year_types_without_fire(Cron("0 0 1 1 *").fields) == []       # January only: still every year
+    assert year_types_without_fire(Cron("0 0 31 12 *").fields) == []
+
+
+def test_year_types_leap_day_misses_every_common_year():
+    assert year_types_without_fire(Cron("0 0 29 2 *").fields) == [(False, j) for j in range(7)]
+
+
+def test_year_types_fifth_monday_of_january():
+    missing = [(leap, j) for leap in (False, True) for j in (2, 3, 4, 5)]  # needs 1 January on Sat, Sun or Mon
+    assert year_types_without_fire(Cron("0 0 * 1 1#5").fields) == missing
+
+
+def test_year_types_fifth_monday_of_march_depends_on_leap_years():
+    # common year: March 1 = jan1 + 3 in {6, 0, 1} -> jan1 in {3, 4, 5}; leap year: jan1 + 4 -> jan1 in {2, 3, 4}
+    expected = [(False, 0), (False, 1), (False, 2), (False, 6), (True, 0), (True, 1), (True, 5), (True, 6)]
+    assert year_types_without_fire(Cron("0 0 * 3 1#5").fields) == expected

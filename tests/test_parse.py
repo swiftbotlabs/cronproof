@@ -291,3 +291,104 @@ def test_p10_canonical_reparses_to_same_schedule():
     for expr in ["*/7 */5 */3 */4 */2", "0 0 */31,5 * 1", "1 2 L 2 5L,1#3", "0 0 * * */7,3"]:
         c = Cron(expr)
         assert Cron(str(c)) == c, expr
+
+
+# ---- every error, pinned: message, column and the expression the caret is drawn under (P1-P9) ----
+
+ERRORS = [  # (expression, message, 0-based column or None)
+    ("0 0 * * FUNDAY", "unknown day-of-week name 'FUNDAY'", 8),
+    ("0 0 * * FOO", "unknown day-of-week name 'FOO'", 8),
+    ("60 * * * *", "minute value 60 is out of range 0-59", 0),
+    ("0 0 * * 8#1", "day-of-week value 8 is out of range 0-7", 8),
+    ("0 0 * * 8L", "day-of-week value 8 is out of range 0-7", 8),
+    ("0 0 * JANUARY *", "use the three-letter name 'JAN', not 'JANUARY'", 6),
+    ("0 0 * * MONDAY", "use the three-letter name 'MON', not 'MONDAY'", 8),
+    ("0 0 * * MO", "unknown day-of-week name 'MO'", 8),
+    ("0 0 * * XYZW", "unknown day-of-week name 'XYZW'", 8),
+    ("X * * * *", "minute does not accept names: 'X'", 0),
+    ("1-x * * * *", "minute does not accept names: 'x'", 2),
+    ("0 0 L/2 * *", "day-of-month does not accept names: 'L'", 4),
+    ("0 0 * * 1x", "bad day-of-week value '1x'", 8),
+    ("0 0 * * xL", "unknown day-of-week name 'x'", 8),
+    ("0 0 1#2 * *", "'#' is only allowed in day-of-week", 5),
+    ("0 0 * * 1-2#3", "'d#k' cannot have a range or a step", 8),
+    ("0 0 * * 1/2#3", "'d#k' cannot have a range or a step", 8),
+    ("0 0 * * 1#", "'#' needs a week number 1-5 after it", 10),
+    ("0 0 * * 1#x", "'#' needs a week number 1-5 after it", 10),
+    ("0 0 * * MON#2#3", "'#' needs a week number 1-5 after it", 12),
+    ("0 0 * * 1#6", "week number 6 is out of range 1-5", 10),
+    ("0 0 * * 1#0", "week number 0 is out of range 1-5", 10),
+    ("*/2/3 * * * *", "only one '/' is allowed in an item", 3),
+    ("1/ * * * *", "missing step after '/'", 2),
+    ("*/x * * * *", "step must be a number, not 'x'", 2),
+    ("*/0 * * * *", "step must be at least 1", 2),
+    ("? * * * *", "'?' is only allowed in the day fields", 0),
+    ("-5 * * * *", "missing value in minute", 0),
+    ("0 0 * * 1-", "missing value in day-of-week", 10),
+    ("1-2-3 * * * *", "only one '-' is allowed in a range", 3),
+    ("5-1 * * * *", "range 5-1 is reversed; ranges do not wrap, write it as two parts (for example 5-59,0-1)", 0),
+    ("0 0 * * FRI-MON", "range FRI-MON is reversed; ranges do not wrap, write it as two parts (for example FRI-7,0-MON)",
+     8),
+    ("1,,2 * * * *", "empty item in minute", 2),
+    (",1 * * * *", "empty item in minute", 0),
+    ("0 0 * * 1,,2", "empty item in day-of-week", 10),
+    ("0 0 * * *\x00", "character 'U+0000' is not allowed", 9),
+    ("0 0 * * * ٣", "character '٣' is not allowed", 10),
+    ("0 0 * * *​", "character 'U+200B' is not allowed", 9),
+    ("", "expression is empty", None),
+    (" \t\r\n", "expression is empty", None),
+    ("@daily 0", "nothing may follow the macro @daily", 7),
+    ("@reboot", "@reboot has no time, so it has no next run", 0),
+    ("@weekly2", "unknown macro '@weekly2'", 0),
+    ("0 @ * * *", "'@' is only allowed at the start of a macro", 2),
+    ("* * * *", "expected 5 fields, got 4", None),
+    ("* * * * * *", "expected 5 fields, got 6 (seconds and year fields are not supported)", 10),
+    ("* * * * * * *", "expected 5 fields, got 7 (seconds and year fields are not supported)", 10),
+    ("* * * * * * * *", "expected 5 fields, got 8", 10),
+    (" \t0 0 * * FUNDAY\r\n", "unknown day-of-week name 'FUNDAY'", 10),  # columns count the trimmed edges too
+]
+
+
+@pytest.mark.parametrize("expr, message, column", ERRORS)
+def test_every_error_message_and_column(expr, message, column):
+    with pytest.raises(CronError) as e:
+        parse_fields(expr)
+    err = e.value
+    assert (err.message, err.column, err.expression) == (message, column, expr)
+    assert str(err) == message + ("" if column is None else f" (column {column + 1})")
+
+
+def test_too_long_carries_no_expression_or_column():
+    with pytest.raises(CronError) as e:
+        parse_fields("1" * 1025)
+    assert (e.value.message, e.value.expression, e.value.column) == ("expression is longer than 1024 characters", "",
+                                                                     None)
+    assert e.value.caret() == ""
+
+
+def test_caret_lines_up_under_the_column_with_tabs_and_line_ends_shown_as_spaces():
+    with pytest.raises(CronError) as e:
+        parse_fields(" \t0\t0 * * FUNDAY\r\n")
+    assert e.value.caret() == "    0 0 * * FUNDAY  \n  " + " " * 10 + "^"
+
+
+def test_caret_needs_an_expression_a_column_and_at_most_200_characters():
+    assert CronError("bad", column=3).caret() == ""                    # no expression to draw
+    assert CronError("bad", "0 0 * * x").caret() == ""                 # no column
+    long_ok = "0 " + " " * 191 + "0 * * x"                             # 200 characters
+    assert len(long_ok) == 200
+    assert CronError("bad", long_ok, 199).caret() == f"  {long_ok}\n  {' ' * 199}^"
+    assert CronError("bad", long_ok + " ", 199).caret() == ""         # 201 characters: too wide to be useful
+    assert str(CronError("plain")) == "plain" and CronError("plain").message == "plain"
+
+
+@pytest.mark.parametrize("expr, canon", [
+    ("0 0 * * 0-6", "0 0 * * 0-6"),         # restricted day-of-week that happens to be every day: stays restricted
+    ("0 0 1-31 * MON", "0 0 1-31 * 1"),
+    ("0 0 1,2 * *", "0 0 1,2 * *"),
+    ("0 0 1,2,3 * *", "0 0 1-3 * *"),
+    ("0 0 L,1-3 * *", "0 0 1-3,L * *"),
+    ("0 0 * * 5L,1#2,0", "0 0 * * 0,1#2,5L"),
+])
+def test_p10_canonical_plain_day_fields(expr, canon):
+    assert str(Cron(expr)) == canon

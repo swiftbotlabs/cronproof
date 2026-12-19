@@ -82,111 +82,107 @@ class Fields:
     dow_star: bool
 
 
-def _err(msg: str, expr: str, col: int) -> CronError:
-    return CronError(msg, expr, col)
-
-
 def _value(text: str, col: int, spec: _FieldSpec, expr: str) -> int:
     """One number or name, checked against the field range (P5, P6, P8)."""
     if not text:
-        raise _err(f"missing value in {spec.name}", expr, col)
+        raise CronError(f"missing value in {spec.name}", expr, col)
     if _DIGITS.fullmatch(text):
         n = int(text)  # exact for any length; checked below, so no overflow (P5)
         if not spec.lo <= n <= spec.hi:
-            raise _err(f"{spec.name} value {text} is out of range {spec.lo}-{spec.hi}", expr, col)
+            raise CronError(f"{spec.name} value {text} is out of range {spec.lo}-{spec.hi}", expr, col)
         return n
     if _NAME.fullmatch(text):
         up = text.upper()
         if up in spec.names:
             return spec.names[up]
         if not spec.names:
-            raise _err(f"{spec.name} does not accept names: {text!r}", expr, col)
+            raise CronError(f"{spec.name} does not accept names: {text!r}", expr, col)
         short = up[:3]
-        if len(up) > 3 and short in spec.names:
-            raise _err(f"use the three-letter name {short!r}, not {text!r}", expr, col)
-        raise _err(f"unknown {spec.name} name {text!r}", expr, col)
-    raise _err(f"bad {spec.name} value {text!r}", expr, col)
+        if short in spec.names:  # a valid three-letter name has already returned above
+            raise CronError(f"use the three-letter name {short!r}, not {text!r}", expr, col)
+        raise CronError(f"unknown {spec.name} name {text!r}", expr, col)
+    raise CronError(f"bad {spec.name} value {text!r}", expr, col)
 
 
 def _item(text: str, col: int, idx: int, expr: str):
-    """Parse one comma-separated item. Returns (set of values, set of nth specials, dom_last flag)."""
+    """Parse one comma-separated item. Returns (set of values, set of specials): "L" for day-of-month `L`,
+    (weekday, k) for `d#k` and (weekday, -1) for `dL`."""
     spec = FIELDS[idx]
     up = text.upper()
 
     # P8 specials: L in day-of-month; dL and d#k in day-of-week.
     if idx == DOM and up == "L":
-        return set(), set(), True
+        return set(), {"L"}
     if "#" in text:
         if idx != DOW:
-            raise _err(f"'#' is only allowed in day-of-week", expr, col + text.index("#"))
+            raise CronError(f"'#' is only allowed in day-of-week", expr, col + text.index("#"))
         day_txt, _, k_txt = text.partition("#")
         if "/" in text or "-" in text:
-            raise _err("'d#k' cannot have a range or a step", expr, col)
+            raise CronError("'d#k' cannot have a range or a step", expr, col)
         day = _value(day_txt, col, spec, expr) % 7
         kcol = col + len(day_txt) + 1
         if not _DIGITS.fullmatch(k_txt):
-            raise _err("'#' needs a week number 1-5 after it", expr, kcol)
+            raise CronError("'#' needs a week number 1-5 after it", expr, kcol)
         k = int(k_txt)
         if not 1 <= k <= 5:
-            raise _err(f"week number {k_txt} is out of range 1-5", expr, kcol)
-        return set(), {(day, k)}, False
+            raise CronError(f"week number {k_txt} is out of range 1-5", expr, kcol)
+        return set(), {(day, k)}
     if idx == DOW and len(up) >= 2 and up.endswith("L") and "/" not in text and "-" not in text:
         day = _value(text[:-1], col, spec, expr) % 7
-        return set(), {(day, -1)}, False
+        return set(), {(day, -1)}
 
     base, slash, step_txt = text.partition("/")
     if "/" in step_txt:
-        raise _err("only one '/' is allowed in an item", expr, col + len(base) + 1 + step_txt.index("/"))
+        raise CronError("only one '/' is allowed in an item", expr, col + len(base) + 1 + step_txt.index("/"))
     step = 1
     if slash:
         scol = col + len(base) + 1
         if not step_txt:
-            raise _err("missing step after '/'", expr, scol)
+            raise CronError("missing step after '/'", expr, scol)
         if not _DIGITS.fullmatch(step_txt):
-            raise _err(f"step must be a number, not {step_txt!r}", expr, scol)
+            raise CronError(f"step must be a number, not {step_txt!r}", expr, scol)
         step = int(step_txt)
         if step == 0:
-            raise _err("step must be at least 1", expr, scol)
+            raise CronError("step must be at least 1", expr, scol)
 
     if base in ("*", "?"):
         if base == "?" and idx not in (DOM, DOW):
-            raise _err("'?' is only allowed in the day fields", expr, col)
+            raise CronError("'?' is only allowed in the day fields", expr, col)
         lo, hi = spec.lo, spec.hi
     elif base == "":
-        raise _err(f"missing value in {spec.name}", expr, col)
+        raise CronError(f"missing value in {spec.name}", expr, col)
     else:
         lo_txt, dash, hi_txt = base.partition("-")
         lo = _value(lo_txt, col, spec, expr)
         if dash:
             if "-" in hi_txt:
-                raise _err("only one '-' is allowed in a range", expr, col + len(lo_txt) + 1 + hi_txt.index("-"))
+                raise CronError("only one '-' is allowed in a range", expr, col + len(lo_txt) + 1 + hi_txt.index("-"))
             hcol = col + len(lo_txt) + 1
             hi = _value(hi_txt, hcol, spec, expr)
             if idx == DOW and hi == 0 and lo > 0 and hi_txt.upper() == "SUN":
                 hi = 7  # P8: MON-SUN runs to the Sunday at the end of the week
             if lo > hi:
-                raise _err(f"range {base} is reversed; ranges do not wrap, write it as two parts "
+                raise CronError(f"range {base} is reversed; ranges do not wrap, write it as two parts "
                            f"(for example {lo_txt}-{spec.hi},{spec.lo}-{hi_txt})", expr, col)
         else:
             hi = spec.hi if slash else lo  # P7: a/n means a-max/n
     values = set(range(lo, hi + 1, step))
     if idx == DOW:
         values = {v % 7 for v in values}  # 7 is Sunday
-    return values, set(), False
+    return values, set()
 
 
 def _field(text: str, col: int, idx: int, expr: str):
-    values, nth, last = set(), set(), False
+    values, specials = set(), set()
     pos = 0
     for part in text.split(","):
         if part == "":
-            raise _err(f"empty item in {FIELDS[idx].name}", expr, col + pos)
-        v, n, l = _item(part, col + pos, idx, expr)
+            raise CronError(f"empty item in {FIELDS[idx].name}", expr, col + pos)
+        v, sp = _item(part, col + pos, idx, expr)
         values |= v
-        nth |= n
-        last = last or l
+        specials |= sp
         pos += len(part) + 1
-    return values, nth, last
+    return values, specials
 
 
 def _split(expr: str):
@@ -235,7 +231,7 @@ def parse_fields(expr) -> Fields:
         minutes=frozenset(parsed[MINUTE][0]),
         hours=frozenset(parsed[HOUR][0]),
         doms=frozenset(parsed[DOM][0]),
-        dom_last=parsed[DOM][2],
+        dom_last="L" in parsed[DOM][1],
         months=frozenset(parsed[MONTH][0]),
         dows=frozenset(parsed[DOW][0]),
         dow_nth=frozenset(parsed[DOW][1]),
@@ -261,12 +257,6 @@ def _runs(values):
             out.append(str(vals[i]))
             i += 1
     return out
-
-
-def _plain(values, lo, hi):
-    if set(values) == set(range(lo, hi + 1)):
-        return f"{lo}-{hi}" if hi > lo else str(lo)
-    return ",".join(_runs(values))
 
 
 def _starred(values, lo, hi):
@@ -295,13 +285,13 @@ def canonical(f: Fields) -> str:
         dom_extra = ["L"] if f.dom_last else []
         dom = ",".join([dom] + dom_extra)
     else:
-        pieces = [_plain(f.doms, 1, 31)] if f.doms else []
+        pieces = [",".join(_runs(f.doms))] if f.doms else []
         dom = ",".join(pieces + (["L"] if f.dom_last else []))
 
     nth = [f"{d}L" if k == -1 else f"{d}#{k}" for d, k in sorted(f.dow_nth, key=lambda x: (x[0], 9 if x[1] == -1 else x[1]))]
     if f.dow_star:
         dow = ",".join([_starred(f.dows, 0, 6)] + nth)
     else:
-        pieces = [_plain(f.dows, 0, 6)] if f.dows else []
+        pieces = [",".join(_runs(f.dows))] if f.dows else []
         dow = ",".join(pieces + nth)
     return " ".join([minute, hour, dom, month, dow])

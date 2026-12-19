@@ -335,7 +335,8 @@ def main(argv=None) -> int:
         print(f"REFUSED: {e}")
         return 1
     if cert.runs:
-        print(f"CERTIFIED: {cert.runs} runs; every matching minute of {cert.days_checked} days ({cert.span}) checked")
+        runs = f"{cert.runs} run" + ("s" if cert.runs > 1 else "")
+        print(f"CERTIFIED: {runs}; every matching minute of {cert.days_checked} days ({cert.span}) checked")
     else:
         print("CERTIFIED: no runs, and the schedule has none in years 1-9999 beyond the start")
     return 0

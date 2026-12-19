@@ -3,6 +3,8 @@ including the OR and AND day rules (D1-D3), not what the text looks like."""
 
 from __future__ import annotations
 
+import calendar
+
 from ._parse import Fields
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -11,10 +13,10 @@ DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 ORDINALS = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", -1: "last"}
 
 
-def join(words: list) -> str:
+def join(words: list, conj: str = "and") -> str:
     if len(words) == 1:
         return words[0]
-    return ", ".join(words[:-1]) + " and " + words[-1]
+    return ", ".join(words[:-1]) + f" {conj} " + words[-1]
 
 
 def runs(values) -> list:
@@ -29,7 +31,7 @@ def runs(values) -> list:
     return out
 
 
-def ranged(values, name=str) -> str:
+def ranged(values, name=str, conj: str = "and") -> str:
     parts = []
     for a, b in runs(values):
         if a == b:
@@ -38,22 +40,21 @@ def ranged(values, name=str) -> str:
             parts += [name(a), name(b)]
         else:
             parts.append(f"{name(a)} through {name(b)}")
-    return join(parts)
+    return join(parts, conj)
 
 
 def _step(values, lo, hi):
-    """The step s if values are exactly lo, lo+s, lo+2s, ... up to hi, else None."""
+    """The step s if values are exactly lo, lo+s, lo+2s, ... up to hi, else None. Callers never pass every value."""
     vals = sorted(values)
     if len(vals) < 2 or vals[0] != lo:
         return None
     s = vals[1] - vals[0]
-    if vals == list(range(lo, hi + 1, s)) and s > 1:
-        return s
-    return None
+    return s if vals == list(range(lo, hi + 1, s)) else None
 
 
 def _nth(n):
-    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    """2nd, 3rd, 11th, 21st: n is a day-of-month step, 2-30."""
+    suffix = "th" if n in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
     return f"{n}{suffix}"
 
 
@@ -114,38 +115,36 @@ def _dom_phrase(f: Fields) -> str:
     return join(parts)
 
 
-def _dow_phrase(f: Fields) -> str:
+def _dow_phrase(f: Fields, every: bool = False, conj: str = "and") -> str:
+    """Weekdays, then k-th and last weekdays. every=True says "every Monday" (after "and also on"); conj="or" is for
+    "only when that day is Monday or Friday"."""
     parts = []
-    if f.dows:
-        parts.append(ranged(f.dows, lambda d: DAYS[d]) if len(f.dows) < 7 else "every day of the week")
+    if len(f.dows) == 7:
+        parts.append("every day of the week")
+    elif f.dows:
+        parts.append(("every " if every else "") + ranged(f.dows, lambda d: DAYS[d], conj))
     for d, k in sorted(f.dow_nth, key=lambda x: (9 if x[1] == -1 else x[1], x[0])):
         parts.append(f"the {ORDINALS[k]} {DAYS[d]} of the month")
-    return join(parts)
+    return join(parts, conj)
 
 
 def day_phrase(f: Fields) -> str:
     dom_all = len(f.doms) == 31 and not f.dom_last
     dow_all = len(f.dows) == 7
-    if (f.dom_star or f.dow_star) and dom_all and dow_all:
+    if not (f.dom_star or f.dow_star):  # D2: both fields restricted, either one is enough
+        return f"on {_dom_phrase(f)}, and also on {_dow_phrase(f, every=True)}"
+    # D3: a day must match both fields
+    if dom_all and dow_all:
         return ""
-    if f.dow_star and dow_all and len(f.months) == 1 and f.doms and not f.dom_last and len(f.doms) <= 3:
-        month = MONTHS[next(iter(f.months)) - 1]
-        return "on " + join([f"{month} {d}" for d in sorted(f.doms)])
-    if f.dom_star and f.dow_star:
-        if dom_all:
-            return "on " + _dow_phrase(f)
-        if dow_all:
-            return "on " + _dom_phrase(f)
-        return f"on {_dom_phrase(f)}, but only when that day is {_dow_phrase(f)}"
-    if f.dom_star:
-        if dom_all:
-            return "on " + _dow_phrase(f)
-        return f"on {_dom_phrase(f)}, but only when that day is {_dow_phrase(f)}"
-    if f.dow_star:
-        if dow_all:
-            return "on " + _dom_phrase(f)
-        return f"on {_dom_phrase(f)}, but only when that day is {_dow_phrase(f)}"
-    return f"on {_dom_phrase(f)}, and also on every {_dow_phrase(f)}"
+    month = min(f.months)
+    if (dow_all and len(f.months) == 1 and f.doms and not f.dom_last and len(f.doms) <= 3
+            and max(f.doms) <= calendar.monthrange(2000, month)[1]):  # 2000 has a 29 February; June has no 31st
+        return "on " + join([f"{MONTHS[month - 1]} {d}" for d in sorted(f.doms)])
+    if dom_all:
+        return "on " + _dow_phrase(f)
+    if dow_all:
+        return "on " + _dom_phrase(f)
+    return f"on {_dom_phrase(f)}, but only when that day is {_dow_phrase(f, conj='or')}"
 
 
 def month_phrase(f: Fields) -> str:
