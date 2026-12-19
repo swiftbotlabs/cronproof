@@ -88,6 +88,21 @@ datetime.datetime(2027, 3, 14, 2, 30, tzinfo=zoneinfo.ZoneInfo(key='America/New_
 datetime.datetime(2011, 12, 30, 12, 0, tzinfo=zoneinfo.ZoneInfo(key='Pacific/Apia'))      # a wall time that never existed
 ```
 
+**In a running scheduler, APScheduler 3.11.3 loses 1 April every year.** After each run, its scheduler asks the
+trigger for the next run after the one it just made (`apscheduler/schedulers/base.py`, `_process_jobs`:
+`job.trigger.get_next_fire_time(run_times[-1], now)`). For `0 0 1 * *` in Europe/London the answer after the 1 March
+run is 1 May. [tools/apscheduler_april.py](../tools/apscheduler_april.py) asks exactly that, month after month:
+1 April is missing in every year from 2024 to 2029, in Europe/Berlin and America/New_York too; Australia/Sydney
+loses 1 November (in 5 of those years; not in 2028), and Asia/Tokyo, which has no DST, loses nothing. A real
+`BackgroundScheduler`, started on a libfaketime clock at 23:59:50 UTC on 28 February 2027, ran the job at midnight
+and stored 1 May as its next run:
+
+```console
+$ FAKETIME="@2027-02-28 23:59:50" TZ=UTC LD_PRELOAD=/path/to/libfaketimeMT.so.1 python tools/apscheduler_april.py --vendor DIR --live
+clock 2027-02-28T23:59:50+00:00; next run 2027-03-01T00:00:00+00:00
+ran; next run 2027-05-01T00:00:00+01:00
+```
+
 Across the 168 DST cases of the differential run ([differential/README.md](differential/README.md)), APScheduler
 leaves out a run in 16 and places a run late in 6; croniter and cronproof get all 168 right.
 
@@ -107,10 +122,10 @@ datetime.datetime(2027, 1, 3, 0, 0, tzinfo=datetime.timezone.utc)
 ```
 
 The **rejects** rows are syntax the library does not take (`L`, `5L`, `1#5`; APScheduler also refuses steps larger
-than the field), not wrong answers. APScheduler does find that `0 0 30 2 *` never runs, after about 115 ms of
-searching; cronproof answers in under 0.1 ms because it decides "never" from a table of the 14 kinds of year,
-and the checker confirms it its own way, by testing every day of 2000-2027 (28 years hold every month in every
-length, starting on every weekday).
+than the field), not wrong answers. APScheduler does find that `0 0 30 2 *` never runs, after about 118 ms of
+searching; cronproof answers in under 0.1 ms because it decides "never" from the shapes a month can have (its
+possible lengths and the weekday it starts on), and the checker confirms it its own way, by testing every day of
+2000-2027 (28 years hold every month in every length, starting on every weekday).
 
 ## The real cron daemon on the day rules
 

@@ -1,0 +1,14 @@
+{
+  "expression": "0 0 1 * *",
+  "tz": "Europe/London",
+  "gap": "shift",
+  "overlap": "first",
+  "direction": "next",
+  "from": "2027-03-01T00:00:00+00:00",
+  "n": 2,
+  "runs": [
+    "2027-05-01T00:00:00+01:00",
+    "2027-06-01T00:00:00+01:00"
+  ],
+  "answered_by": "APScheduler 3.11.3 (tools/apscheduler_april.py)"
+}

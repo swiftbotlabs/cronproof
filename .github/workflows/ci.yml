@@ -29,3 +29,24 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run every test (one command)
         run: python test.py -p no:cacheprovider
+
+  claims:
+    # Every number the README states (tests, mutation score, planted bugs, commits, edge cases) is recomputed from the
+    # repository, and docs/edge-cases.md is regenerated from the collected tests; a difference fails the build.
+    name: README numbers match the repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0          # the commit count needs the whole history (a shallow clone is refused)
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Install the package and pytest (to count the tests; none are run here)
+        run: python -m pip install --disable-pip-version-check --quiet -e ".[test]"
+      - name: Check every number in the README
+        run: python tools/check_claims.py
+      - name: Positive control (each number changed or removed in a README copy must fail the check)
+        run: python tools/check_claims.py --self-test

@@ -1,5 +1,24 @@
 # cronproof
 
+**APScheduler 3.11.3 never runs a monthly job on 1 April.** A job at midnight on the 1st (`0 0 1 * *`) in London
+runs on 1 March 2027, and APScheduler schedules its next run for 1 May. cronproof answers 1 April, and checks its
+answer with a second, independent implementation:
+
+```console
+$ python tools/apscheduler_april.py --vendor DIR      # before: APScheduler 3.11.3
+APScheduler 3.11.3, "0 0 1 * *" in Europe/London, 2027: Jan 1, Feb 1, Mar 1, May 1, Jun 1, Jul 1, Aug 1, Sep 1, Oct 1, Nov 1, Dec 1
+missing: 2027-04-01 (after the run at 2027-03-01T00:00:00+00:00, the next run it schedules is 2027-05-01T00:00:00+01:00)
+$ cronproof next "0 0 1 * *" --tz Europe/London --from 2027-03-01T00:00Z -n 1 --certify      # after
+2027-04-01T00:00:00+01:00
+certified: 1 run; every matching minute of 33 days checked independently
+```
+
+That midnight happens exactly once (London's clocks changed at 01:00 on 28 March). It happens in every year we
+tried (2024-2029), in Berlin and New York too, and a real `BackgroundScheduler` on a fake clock does the same
+(`--live`; `DIR` is a folder holding APScheduler 3.11.3). With no third-party code at all, the checker refuses
+APScheduler's answer: `python -m cronproof.certify docs/differential/apscheduler-april.json` prints
+`REFUSED: missing run 2027-04-01T00:00:00+01:00`.
+
 **Cron schedules that stay right when the clocks change, with answers you do not have to trust.** A cron expression
 parser and scheduler for Python and the command line: parse, explain, next and previous run times in any IANA time
 zone, a `check` command that tells you on which real dates DST will move or merge your job, and an independent
@@ -12,11 +31,14 @@ checker that certifies every answer it gives. Its behaviour is written down firs
 | | |
 | --- | --- |
 | Tests | **770**, one command on Linux, macOS and Windows: `python test.py` |
-| CI | [.github/workflows/ci.yml](.github/workflows/ci.yml): Ubuntu, macOS, Windows x Python 3.11 and 3.14 |
+| CI | [.github/workflows/ci.yml](.github/workflows/ci.yml): Ubuntu, macOS, Windows x Python 3.11 and 3.14, and the claims check |
 | Mutation testing | **3304 of 3331** mutants killed; the other 27 are equivalent, each listed with its reason ([docs/mutation.md](docs/mutation.md)); `python tools/mutation.py` reproduces it and fails on any unexplained survivor |
 | Planted bugs | 25 of 25 caught ([docs/plant_bugs.txt](docs/plant_bugs.txt)) |
 | Independent checker | every `next`/`prev` answer can be certified by a second implementation that shares no code with the engine (`--certify`) |
 | Against other libraries | 168 DST cases + 24 hostile cases vs croniter 8.0.0 and APScheduler 3.11.3, and the real cronie 1.7.2 daemon on a fake clock ([docs/hostile.md](docs/hostile.md)) |
+| Edge cases | all 91 edge cases, each with its SPEC rule, the tests that cover it (pytest node ids) and handled or not, with the reason: [docs/edge-cases.md](docs/edge-cases.md), generated from the suite |
+| How it works | [docs/walkthrough.md](docs/walkthrough.md): the search and the independent checker on one page |
+| Claims check | `python tools/check_claims.py` recomputes every number in this README (tests collected, mutation report, planted bugs, commits, edge cases, cases run); CI fails if one differs |
 
 ## Run the tests (one command)
 
@@ -86,22 +108,26 @@ every matching wall-clock minute, and bisects to the second for the end of a gap
 answer covers, plus the days around it.
 
 ```console
-$ cronproof next "0 0 1 * *" --tz Europe/London --from 2027-03-27T19:00Z -n 2 --certify
+$ cronproof next "0 0 1 * *" --tz Europe/London --from 2027-03-01T00:00Z -n 2 --certify
 2027-04-01T00:00:00+01:00
 2027-05-01T00:00:00+01:00
-certified: 2 runs; every matching minute of 37 days checked independently
+certified: 2 runs; every matching minute of 63 days checked independently
 
-$ cronproof next "0 0 1 * *" --tz Europe/London --from 2027-03-27T19:00Z -n 2 --json --certify > answer.json
+$ cronproof next "0 0 1 * *" --tz Europe/London --from 2027-03-01T00:00Z -n 2 --json --certify > answer.json
 $ python -m cronproof.certify answer.json
-CERTIFIED: 2 runs; every matching minute of 37 days (2027-03-26 to 2027-05-01) checked
+CERTIFIED: 2 runs; every matching minute of 63 days (2027-02-28 to 2027-05-01) checked
 ```
 
-It checks answers from anywhere. Give it what APScheduler 3.11.3 answers for the same question (1 May and 1 June):
+It checks answers from anywhere. Give it what APScheduler 3.11.3 answers for the same question (1 May and 1 June,
+kept in [docs/differential/apscheduler-april.json](docs/differential/apscheduler-april.json)):
 
 ```console
-$ python -m cronproof.certify apscheduler-answer.json
+$ python -m cronproof.certify docs/differential/apscheduler-april.json
 REFUSED: missing run 2027-04-01T00:00:00+01:00: the schedule runs then, and it lies inside the answer's span
 ```
+
+How the search and the checker work, function by function, with the invariants and where each is tested:
+[docs/walkthrough.md](docs/walkthrough.md).
 
 Exit codes: 0 certified, 1 refused (with the first wrong, missing or out-of-order run), 2 unreadable file. A short
 answer is accepted only if the schedule really has no further run in years 1-9999, and "never runs" is confirmed
@@ -115,7 +141,8 @@ third-party code), with cronproof's answers certified by the checker above.
 - **APScheduler 3.11.3 leaves runs out around DST changes.** In 168 cases (12 schedules x 9 zones, starting 6 hours
   before every DST change of 2027 and Samoa's skipped day in 2011) it leaves out a run in 16 and places a run late
   in 6. croniter and cronproof get all 168 right ([docs/differential/README.md](docs/differential/README.md)).
-  The first one, by hand:
+  In a running scheduler it is worse: after the 1 March run it schedules 1 May (the top of this page). The first
+  case of the table, by hand:
 
   ```python
   >>> from datetime import datetime, timezone
@@ -144,8 +171,9 @@ third-party code), with cronproof's answers certified by the checker above.
 
 To reproduce: put croniter 8.0.0 and APScheduler 3.11.3 in a folder (`pip install --target DIR croniter==8.0.0
 APScheduler==3.11.3`), then, in a sandbox with no network (we used bubblewrap),
-`python tools/compare_libs.py run --vendor DIR run.json` and `python tools/hostile_table.py others others.json
---vendor DIR`. The reports are then made without third-party code: `python tools/compare_libs.py report run.json
+`python tools/compare_libs.py run --vendor DIR run.json`, `python tools/hostile_table.py others others.json
+--vendor DIR` and `python tools/apscheduler_april.py --vendor DIR --json OUT` (the 1 April skip; `--zone` and
+`--year` ask about other places and years). The reports are then made without third-party code: `python tools/compare_libs.py report run.json
 OUT.md`, `python tools/hostile_table.py measure ours.json` and `python tools/hostile_table.py report ours.json
 others.json OUT.md`. The cronie runs need Linux with bwrap and apt: `python tools/cronie/run.py setup WORK`, then
 `python tools/cronie/run.py days WORK OUT.md`.
@@ -209,7 +237,8 @@ before comparing results across a DST change (`tests/test_dst.py::test_n3_fold_i
    expressions from the grammar, random zones (all 400+ IANA zones, weighted towards 17 zones with unusual DST), and
    start times that are mostly within 36 hours of a real DST change between 1975 and 2095. For each case the engine's
    `next` and `prev` sequences over a 60-hour window must equal the oracle's exactly, under all four gap/overlap
-   policies, and the independent checker must certify them. Other properties: `next(t) > t`, `prev(next(t)) <= t`,
+   policies. Two more property tests draw cases the same way and require the independent checker to certify the
+   engine's answers and the oracle's ([tests/test_certify.py](tests/test_certify.py)). Other properties: `next(t) > t`, `prev(next(t)) <= t`,
    no run is skipped before `next(t)`, the day rules match the oracle for all 12 months of random years in 1..9999,
    the canonical form re-parses to the same schedule, and any text at all either parses or raises `CronError`.
 4. **Mutation testing** ([docs/mutation.md](docs/mutation.md)). mutmut 3.10 made 3331 small changes to the package,
@@ -226,12 +255,16 @@ before comparing results across a DST change (`tests/test_dst.py::test_n3_fold_i
    `>`, wall-clock instead of real-time ordering...) and checks that the suite fails for each: 25 of 25 caught.
 6. **Hostile input** ([tests/test_hostile.py](tests/test_hostile.py), [tests/test_fuzz.py](tests/test_fuzz.py)): random
    bytes, any Unicode text and near-miss edits of valid expressions, each with a time limit; a 1 MB expression, the
-   longest legal expression, Arabic-Indic and fullwidth digits, NUL, zero-width spaces, numbers with 30 digits, the
+   longest legal expression, Arabic-Indic and fullwidth digits, NUL, zero-width spaces, 32-digit numbers, the
    first and last minutes of years 1 and 9999 in UTC+14 and UTC-12, naive datetimes, `-n 0`, `--from 2027-02-30`
    and a closed pipe. Measured times are in [docs/hostile.md](docs/hostile.md).
 7. **Other implementations**: the differential runs above, and CI on three operating systems.
 
 ## Edge cases covered (rule id, where the test is)
+
+All 91 edge cases, each with the exact tests that cover it (pytest node ids), and the ones not handled with the
+reason, are in [docs/edge-cases.md](docs/edge-cases.md). `tools/edge_cases.py` generates that table from SPEC.md and
+the collected tests, and CI fails if a test it names is renamed or removed. The main ones:
 
 | Case | Rule | Test |
 | --- | --- | --- |
@@ -297,7 +330,7 @@ partly for that reason: they check the code and the tests instead of trusting th
 ## When it was written
 
 Every commit is after the start of the event (18 December 2026, 18:00 UTC): the first, the spec, is at 18:13 UTC,
-and `git log --format='%aI %s'` lists the rest (37 commits). Some commits show the builder's local time
+and `git log --format='%aI %s'` lists the rest (38 commits). Some commits show the builder's local time
 (+05:30); 23:43 +05:30 is 18:13 UTC.
 
 ## Layout
@@ -315,6 +348,11 @@ src/cronproof/certify.py      V rules: the independent checker
 tests/                        table tests per rule, oracle, properties, hostile input, CLI, checker
 test.py                       the one command
 .github/workflows/ci.yml      CI on Ubuntu, macOS and Windows
+docs/edge-cases.md            every edge case: its rule, its tests, handled or not (generated)
+docs/walkthrough.md           the search and the checker, one page
+tools/check_claims.py         recomputes every number in this README; run in CI
+tools/edge_cases.py           generates docs/edge-cases.md from SPEC.md and the collected tests
+tools/apscheduler_april.py    the 1 April skip, re-runnable (third-party code: run it in a sandbox)
 tools/mutation.py             mutation score and its gate (docs/mutation.md)
 tools/plant_bugs.py           planted-bug check of the test suite
 tools/hostile_table.py        hostile cases, timed, vs croniter and APScheduler (docs/hostile.md)

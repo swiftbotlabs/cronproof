@@ -131,4 +131,4 @@ engine (no import from the package, its own reader for expressions, no next-run 
 - Seconds and year fields (Quartz, AWS), `W` (nearest weekday), `L-n` offsets, `@reboot`.
 - Wrapping ranges (`FRI-MON`): rejected by P6.
 - Times before 1970 in zones whose historical offsets had seconds (for example Amsterdam before 1937): fire times
-  are still exact instants, but the oracle tests only cover 1971 onwards.
+  are still exact instants, but the oracle walks whole minutes, so the oracle tests only cover 1973 onwards.
