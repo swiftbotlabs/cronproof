@@ -158,6 +158,12 @@ def markdown(statuses: dict, equivalent: dict, lines: list) -> str:
     out += ["", "## Equivalent mutants", "",
             "Each line names the mutant (`mutmut show <name>` prints its diff) and why no input can tell it apart.", ""]
     out += [f"- `{name}`: {reason}" for name, reason in sorted(equivalent.items())]
+    stopped = sorted(m for m, s in statuses.items() if s in ("timeout", "segfault"))
+    if stopped:
+        out += ["", "## Caught by a timeout or a crash", "",
+                "mutmut stops a mutant when its tests run past 4 times their normal time, and counts a crash of the "
+                "test process as a catch. `mutmut show <name>` prints the change.", ""]
+        out += [f"- `{m}` ({statuses[m]})" for m in stopped]
     return "\n".join(out) + "\n"
 
 

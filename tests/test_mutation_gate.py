@@ -66,3 +66,11 @@ def test_markdown_report_lists_every_equivalent_with_its_reason():
     text = mutation.markdown(statuses, {B: "weekday 7 and 0 are the same day"}, lines)
     assert ok and f"- `{B}`: weekday 7 and 0 are the same day" in text
     assert "| `cronproof._parse` | 2 | 1 | 1 |" in text and "| `cronproof._zone` | 1 | 1 | 0 |" in text
+
+
+def test_markdown_report_names_the_mutants_stopped_by_a_timeout_or_a_crash():
+    statuses = {A: "killed", B: "timeout", C: "segfault"}
+    lines, ok = mutation.gate(statuses, {})
+    text = mutation.markdown(statuses, {}, lines)
+    assert ok and f"- `{B}` (timeout)" in text and f"- `{C}` (segfault)" in text and f"- `{A}`" not in text
+    assert "## Caught by a timeout or a crash" not in mutation.markdown({A: "killed"}, {}, lines)
