@@ -240,13 +240,14 @@ before comparing results across a DST change (`tests/test_dst.py::test_n3_fold_i
 | `L`, `5L` (last Friday), `1#2` (second Monday), no fifth Monday | D4, D5 | `test_days.py` |
 | Leap years (2000 yes, 2100 no), Feb 29 runs 8 years apart around 2100 | D6 | `test_days.py` |
 | Schedules that can never run (`0 0 30 2 *`) return `None` without searching | N4 | `test_days.py` |
+| A schedule that needs a 28-day February: `0 0 */21 2 5L` (the 22nd as the last Friday; next in 2030, 2041, 2047) | N4, D5 | `test_feb_shapes.py` |
 | Rare schedules found by jumping months and days | N6 | `test_hostile.py` |
 | Reversed ranges, step 0, out-of-range and huge numbers, empty items, extra `/` or `-` | P5, P6 | `test_parse.py` |
 | Seconds or year fields (6 or 7 fields) rejected with a hint | P4 | `test_parse.py` |
 | Names in any case, `MONDAY` gets a hint, `MON-SUN` is the whole week, `7` is Sunday | P6, P8 | `test_parse.py` |
 | Macros, `@reboot` rejected | P9 | `test_parse.py` |
 | Naive `--from` inside a gap or overlap: refused with both readings | C2 | `test_cli.py` |
-| Years 1 and 9999, zones at UTC+14 and UTC-12 | N4, V3 | `test_hostile.py`, `test_certify.py` |
+| Years 1 and 9999, zones at UTC+14 and UTC-12; a DST overlap in the first and the last hour of the calendar (a rule-only zone) | N4, T3, V3 | `test_hostile.py`, `test_certify.py`, `test_mutation_followup.py` |
 | A wrong, missing, repeated or out-of-order run in an answer is refused, naming it | V1-V5 | `test_certify.py` |
 
 ## Not handled (on purpose)

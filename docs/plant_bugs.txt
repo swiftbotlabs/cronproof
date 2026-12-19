@@ -1,53 +1,53 @@
-# python3 tools/plant_bugs.py   (run 2026-12-18T18:39Z on commit 086802e + working tree)
- 1  CAUGHT    4.5s  T3: overlap='first' fires on the second pass
-      by test_dst_cases[T3
+# python3 tools/plant_bugs.py   (run 2026-12-19T09:13Z on commit a79f63b)
+ 1  CAUGHT   14.6s  T3: overlap='first' fires on the second pass
+      by test_dst_cases[T3 first: 01:30 happens twice in New York on 2027-11-07, run]
  2  CAUGHT    1.0s  T2: a time in a gap is read with the new offset, so it fires an hour early
-      by test_c1_next_text_output
- 3  CAUGHT    4.2s  D1: '*/2' in day-of-month is treated as restricted (OR rule instead of Vixie's AND)
-      by test_d1_starred_step_counts_as_star_so_and_applies
- 4  CAUGHT    0.8s  D2/D3: AND only when both day fields are starred
-      by test_c1_prev_json_output
- 5  CAUGHT    4.9s  P6: day-of-week 7 is not folded into Sunday
-      by test_explain[*
- 6  CAUGHT    4.3s  D4: 'L' is always the 31st
-      by test_d4_last_day_of_month
- 7  CAUGHT    4.3s  D5: 'dL' misses the last weekday when it is the last day
-      by test_d5_nth_and_last_weekday
- 8  CAUGHT    4.3s  N4: the never-fires check forgets leap years, so Feb 29 never runs
-      by test_d6_leap_day_runs_are_eight_years_apart_around_2100
- 9  CAUGHT    5.1s  P7: 'a/n' means only a
-      by test_p7_value_slash_step_runs_to_field_max
-10  CAUGHT    3.0s  P5: ranges lose their last value
-      by test_c1_next_text_output
-11  CAUGHT    4.4s  N1: next(t) can return t itself
-      by test_end_of_time_is_quiet
-12  CAUGHT    0.9s  N1: the scan starts at the UTC clock reading instead of up to 24 h earlier
-      by test_c1_next_text_output
-13  CAUGHT    4.7s  T4: instants are emitted in wall-clock order, not real-time order
-      by test_dst_cases[T3
-14  CAUGHT    4.5s  T4: prev() emits in wall-clock order
-      by test_dst_cases_backwards[T3
-15  CAUGHT    4.7s  T4: a shifted gap run and the real run after the gap both fire
-      by test_dst_cases[T2/T4:
-16  CAUGHT    0.9s  T3: the two passes of an overlap are swapped (fold=0 read as the later one)
-      by test_c1_next_text_output
-17  CAUGHT    5.9s  P2: no size limit
-      by test_megabyte_expression_rejected_fast
-18  CAUGHT    4.8s  P6: reversed ranges are silently empty
-      by test_p6_reversed_range_rejected_with_hint[5-1
-19  CAUGHT    4.7s  P8: MON-SUN is rejected as reversed
-      by test_explain[0
-20  CAUGHT    5.1s  P3/P5: Unicode digits are read as numbers (only safe while the character check holds)
+      by test_classify_reads_every_kind_of_minute
+ 3  CAUGHT    9.0s  D1: '*/2' in day-of-month is treated as restricted (OR rule instead of Vixie's AND)
+      by test_v1_engine_answers_are_certified
+ 4  CAUGHT    3.0s  D2/D3: AND only when both day fields are starred
+      by test_v1_engine_answers_are_certified
+ 5  CAUGHT    0.9s  P6: day-of-week 7 is not folded into Sunday
+      by test_repr_eq_hash
+ 6  CAUGHT   14.2s  D4: 'L' is always the 31st
+      by test_v1_a_run_moved_by_a_minute_or_an_hour_is_refused
+ 7  CAUGHT    9.1s  D5: 'dL' misses the last weekday when it is the last day
+      by test_v1_engine_answers_are_certified
+ 8  CAUGHT   13.2s  N4: the never-fires check forgets leap years, so Feb 29 never runs
+      by test_v4_reader_and_day_rules_agree_with_the_engine[1999-0 0 29 2 *]
+ 9  CAUGHT    3.2s  P7: 'a/n' means only a
+      by test_v1_engine_answers_are_certified
+10  CAUGHT    0.9s  P5: ranges lose their last value
+      by test_repr_eq_hash
+11  CAUGHT    2.1s  N1: next(t) can return t itself
+      by test_v1_engine_answers_are_certified
+12  CAUGHT    4.5s  N1: the scan starts at the UTC clock reading instead of up to 24 h earlier
+      by test_v1_engine_answers_are_certified
+13  CAUGHT   15.2s  T4: instants are emitted in wall-clock order, not real-time order
+      by test_dst_cases[T3 all: interleaving, both passes of the hour in real-time o]
+14  CAUGHT   13.9s  T4: prev() emits in wall-clock order
+      by test_dst_cases_backwards[T3 all: interleaving, both passes of the hour in real-time o]
+15  CAUGHT   14.0s  T4: a shifted gap run and the real run after the gap both fire
+      by test_dst_cases[T2/T4: every 15 minutes in the 02:00 hour collapses to one r]
+16  CAUGHT    1.0s  T3: the two passes of an overlap are swapped (fold=0 read as the later one)
+      by test_classify_reads_every_kind_of_minute
+17  CAUGHT   21.4s  P2: no size limit
+      by test_pathological_shapes[1 MB of commas]
+18  CAUGHT   26.2s  P6: reversed ranges are silently empty
+      by test_p6_reversed_range_rejected_with_hint[5-1 * * * *]
+19  CAUGHT    8.3s  P8: MON-SUN is rejected as reversed
+      by test_v1_engine_answers_are_certified
+20  CAUGHT   27.1s  P3/P5: Unicode digits are read as numbers (only safe while the character check holds)
       by test_p3_values_are_ascii_digits_even_without_the_character_check
-21  CAUGHT    4.9s  P3: non-ASCII letters and digits are let through
-      by test_p3_disallowed_characters[\u0663
-22  CAUGHT    3.8s  C5: check calls a gap an overlap
+21  CAUGHT   31.0s  P3: non-ASCII letters and digits are let through
+      by test_p3_disallowed_characters[\u0663 * * * *-0]
+22  CAUGHT   13.3s  C5: check calls a gap an overlap
       by test_c5_check_lists_dst_dates
-23  CAUGHT    1.2s  C2: a --from time that does not exist is silently accepted
+23  CAUGHT   13.9s  C2: a --from time that does not exist is silently accepted
       by test_c2_naive_from_in_a_gap_is_refused
-24  CAUGHT    0.8s  D3: the AND rule acts like OR
-      by test_c1_prev_json_output
-25  CAUGHT    0.8s  N6: the day jump skips a day
-      by test_c1_next_text_output
+24  CAUGHT    3.1s  D3: the AND rule acts like OR
+      by test_v1_engine_answers_are_certified
+25  CAUGHT    2.3s  N6: the day jump skips a day
+      by test_v1_engine_answers_are_certified
 
 25 of 25 planted bugs caught by the test suite

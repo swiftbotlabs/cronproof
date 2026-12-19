@@ -62,7 +62,7 @@ def test_c4_ctrl_c_exits_130(monkeypatch):
     assert cli.main(["next", "* * * * *"]) == 130
 
 
-def test_c4_main_reads_sys_argv_by_default(monkeypatch, capsys):
+def test_c1_main_reads_sys_argv_by_default(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["cronproof", "next", "0 0 * * *", "-n", "1", "--from", "2027-01-01T00:00Z"])
     assert cli.main() == 0 and capsys.readouterr().out == "2027-01-02T00:00:00+00:00\n"
 
@@ -85,7 +85,7 @@ def _footer_only_zone(rule: str):
     return ZoneInfo.from_file(io.BytesIO(block + block + f"\n{rule}\n".encode()))  # v1 block, v2 block, rule
 
 
-def test_r4_prev_drains_held_runs_at_the_start_of_the_calendar():
+def test_n4_prev_drains_held_runs_at_the_start_of_the_calendar():
     """Clocks go back from 03:00 to 02:00 on day 300 (27 October) of year 1, the first day this schedule matches.
     Each 02:xx is read twice; with --overlap first the earlier reading fires, and the search holds it until it knows
     nothing later is left. The calendar ends before that is known, so the held runs must still come out, in order."""
@@ -99,7 +99,7 @@ def test_r4_prev_drains_held_runs_at_the_start_of_the_calendar():
     assert [t.astimezone(UTC).strftime("%H:%M") for t in both] == ["01:30", "01:00", "00:30", "00:00"]
 
 
-def test_r3_next_drains_held_runs_at_the_end_of_the_calendar():
+def test_n4_next_drains_held_runs_at_the_end_of_the_calendar():
     """The same zone in year 9999, the last year: with --overlap all the second reading of 02:30 is held until the
     search knows no earlier run is still to come. The calendar ends first, so it must still come out."""
     zone = _footer_only_zone("XST-1XDT,J60/2,J300/3")
@@ -109,7 +109,7 @@ def test_r3_next_drains_held_runs_at_the_end_of_the_calendar():
     assert [t.isoformat() for t in both] == ["9999-10-27T02:30:00+02:00", "9999-10-27T02:30:00+01:00"]
 
 
-def test_r3_r4_last_and_first_wall_minutes_of_the_calendar_in_an_overlap():
+def test_n4_t3_last_and_first_wall_minutes_of_the_calendar_in_an_overlap():
     """Clocks go back at the very edges of the calendar: 23:00-23:59 on 31 December 9999 is read twice, and so is
     00:00-00:59 on 1 January of year 1 (offsets chosen so that every reading is inside years 1-9999). A run held at
     the last (first) wall minute must still come out when the search stops there."""
@@ -123,7 +123,7 @@ def test_r3_r4_last_and_first_wall_minutes_of_the_calendar_in_an_overlap():
     assert [t.isoformat() for t in runs] == ["0001-01-01T00:00:00-03:00", "0001-01-01T00:00:00-02:00"]
 
 
-# ---- parser: the column of an error is where the first offending character is (P3, P11) ----
+# ---- parser: the column of an error is where the first offending character is (P1, P3) ----
 
 @pytest.mark.parametrize("expr, message, column", [
     ("0 0 1#2#3 * *", "'#' is only allowed in day-of-week", 5),
@@ -138,7 +138,7 @@ def test_r3_r4_last_and_first_wall_minutes_of_the_calendar_in_an_overlap():
     ("0 /5 * * *", "missing value in hour", 2),
     ("   ", "expression is empty", None),
 ])
-def test_p11_first_offending_column(expr, message, column):
+def test_p1_first_offending_column(expr, message, column):
     with pytest.raises(CronError) as e:
         parse(expr)
     assert (e.value.message, e.value.column, e.value.expression) == (message, column, expr)
