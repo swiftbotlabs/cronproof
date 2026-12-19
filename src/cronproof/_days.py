@@ -50,19 +50,10 @@ def month_days(f: Fields, year: int, month: int) -> tuple:
     return days_in_shape(f, month_length(year, month), first_weekday(year, month))
 
 
-def _lengths(month: int):
-    return (28, 29) if month == 2 else (month_length(2001, month),)
-
-
 def can_ever_fire(f: Fields) -> bool:
-    """N4. Every (month, length, first weekday) combination occurs in the 400-year Gregorian cycle, so checking the
-    combinations is exact."""
-    for m in f.months:
-        for length in _lengths(m):
-            for wd in range(7):
-                if days_in_shape(f, length, wd):
-                    return True
-    return False
+    """N4. The 14 kinds of year (leap or not, weekday of 1 January) give each month every length and first weekday it
+    can have, and the 400-year Gregorian cycle contains all 14, so this is exact."""
+    return len(year_types_without_fire(f)) < 14
 
 
 def year_types_without_fire(f: Fields) -> list:
@@ -72,7 +63,7 @@ def year_types_without_fire(f: Fields) -> list:
         for jan1 in range(7):
             wd = jan1
             for m in range(1, 13):
-                length = 29 if (m == 2 and leap) else _lengths(m)[0]
+                length = 29 if (m == 2 and leap) else calendar.mdays[m]
                 if m in f.months and days_in_shape(f, length, wd):
                     break
                 wd = (wd + length) % 7

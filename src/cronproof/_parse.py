@@ -149,9 +149,7 @@ def _item(text: str, col: int, idx: int, expr: str):
         if base == "?" and idx not in (DOM, DOW):
             raise CronError("'?' is only allowed in the day fields", expr, col)
         lo, hi = spec.lo, spec.hi
-    elif base == "":
-        raise CronError(f"missing value in {spec.name}", expr, col)
-    else:
+    else:  # an empty base ("/5", "1,,2") is refused by _value as a missing value
         lo_txt, dash, hi_txt = base.partition("-")
         lo = _value(lo_txt, col, spec, expr)
         if dash:
@@ -197,7 +195,7 @@ def parse_fields(expr) -> Fields:
     if not isinstance(expr, str):  # P1
         raise TypeError(f"cron expression must be a str, not {type(expr).__name__}")
     if len(expr) > MAX_LEN:  # P2
-        raise CronError(f"expression is longer than {MAX_LEN} characters", "", None)
+        raise CronError(f"expression is longer than {MAX_LEN} characters")  # not echoed: it may be huge
     stripped = expr.strip(_EDGE_WS)
     offset = len(expr) - len(expr.lstrip(_EDGE_WS))
     for i, ch in enumerate(stripped):  # P3
@@ -205,7 +203,7 @@ def parse_fields(expr) -> Fields:
             shown = ch if ch.isprintable() and not ch.isspace() else f"U+{ord(ch):04X}"
             raise CronError(f"character {shown!r} is not allowed", expr, offset + i)
     if not stripped:
-        raise CronError("expression is empty", expr, None)
+        raise CronError("expression is empty", expr)
 
     parts = [(t, c + offset) for t, c in _split(stripped)]
     if parts[0][0].startswith("@"):  # P9
@@ -223,7 +221,7 @@ def parse_fields(expr) -> Fields:
             raise CronError("'@' is only allowed at the start of a macro", expr, c + t.index("@"))
     if len(parts) != 5:  # P4
         hint = " (seconds and year fields are not supported)" if len(parts) in (6, 7) else ""
-        col = parts[5][1] if len(parts) > 5 else None
+        col = parts[5][1] if parts[5:] else None  # the first field too many
         raise CronError(f"expected 5 fields, got {len(parts)}{hint}", expr, col)
 
     parsed = [_field(t, c, i, expr) for i, (t, c) in enumerate(parts)]
@@ -235,8 +233,8 @@ def parse_fields(expr) -> Fields:
         months=frozenset(parsed[MONTH][0]),
         dows=frozenset(parsed[DOW][0]),
         dow_nth=frozenset(parsed[DOW][1]),
-        dom_star=parts[DOM][0][0] in "*?",
-        dow_star=parts[DOW][0][0] in "*?",
+        dom_star=parts[DOM][0].startswith(("*", "?")),
+        dow_star=parts[DOW][0].startswith(("*", "?")),
     )
 
 

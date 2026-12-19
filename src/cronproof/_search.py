@@ -63,7 +63,7 @@ def next_wall(s: _Sorted, w: datetime):
             mo, d, h, mi = m2, 1, 0, 0
         d2 = _first_at_or_after(s.days(y, mo), d)
         if d2 is None:
-            y, mo, d, h, mi = (y + 1, 1, 1, 0, 0) if mo == 12 else (y, mo + 1, 1, 0, 0)
+            mo, d, h, mi = mo + 1, 1, 0, 0  # month 13: the month lookup finds nothing and moves to the next year
             continue
         if d2 != d:
             d, h, mi = d2, 0, 0
@@ -75,9 +75,7 @@ def next_wall(s: _Sorted, w: datetime):
             h, mi = h2, 0
         m3 = _first_at_or_after(s.minutes, mi)
         if m3 is None:
-            h, mi = h + 1, 0
-            if h > 23:
-                d, h = d + 1, 0
+            h, mi = h + 1, 0  # hour 24: the hour lookup finds nothing and moves to the next day
             continue
         return datetime(y, mo, d, h, m3)
     return None
@@ -110,9 +108,7 @@ def prev_wall(s: _Sorted, w: datetime):
             h, mi = h2, LAST[3]
         m3 = _last_at_or_before(s.minutes, mi)
         if m3 is None:
-            h, mi = h - 1, LAST[3]
-            if h < 0:
-                d, h = d - 1, LAST[2]
+            h, mi = h - 1, LAST[3]  # hour -1: the hour lookup finds nothing and moves to the previous day
             continue
         return datetime(y, mo, d, h, m3)
     return None

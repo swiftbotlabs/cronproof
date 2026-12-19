@@ -13,3 +13,21 @@ cronproof.certify.x_from_json__mutmut_38  default zone "UTC" to "utc": the check
 # _explain.py and _check.py
 cronproof._explain.x__dom_phrase__mutmut_15  step check up to day 32 instead of 31: day 32 is reached only with step 31, which leaves a single day, and a step needs at least two
 cronproof._check.x__dst_findings__mutmut_72  `>` to `>=` between the offsets before and after a change: transitions() reports only changes of the offset, so they are never equal
+
+# _zone.py and _search.py: the engine
+cronproof._zone.x__first_true__mutmut_7  halving with `/` instead of `//`: the half is floored to a whole second straight after, so the second is the same
+cronproof._zone.x_classify__mutmut_36  `>` to `>=` against a wall time inside a gap: no instant reads a time inside a gap, so the first instant at or past it is the first instant past it
+cronproof._search.x_iter_after__mutmut_1  fixed-offset shortcut turned off: the general start, 24 hours earlier, reaches the same runs, only more slowly
+cronproof._search.x_iter_after__mutmut_11  `<` to `<=` at offset zero: adding a zero offset cannot overflow, so the fallback limit is never used
+cronproof._search.x_iter_after__mutmut_49  `<=` to `<` when releasing held runs: a run equal to the bound waits for the next wall minute (or the end) and comes out in the same order
+cronproof._search.x_iter_after__mutmut_64  `>` to `>=` in the end-of-calendar drain: no held run equals one already given (copies come only from a DST gap moving minutes to its end, and those are released at once)
+cronproof._search.x_iter_after__mutmut_65  `last = None` in the end-of-calendar drain: the runs held to the end come out in strict order with no copies, so the check it feeds always passes
+cronproof._search.x_iter_before__mutmut_1  fixed-offset shortcut turned off: the general start, 24 hours later, reaches the same runs, only more slowly
+cronproof._search.x_iter_before__mutmut_11  `>` to `>=` at offset zero: adding a zero offset cannot overflow, so the fallback limit is never used
+cronproof._search.x_iter_before__mutmut_51  `>=` to `>` when releasing held runs: a run equal to the bound waits for the next wall minute (or the end) and comes out in the same order
+cronproof._search.x_iter_before__mutmut_68  `<` to `<=` in the start-of-calendar drain: no held run equals one already given (copies come only from a DST gap moving minutes to its end, and those are released at once)
+cronproof._search.x_iter_before__mutmut_69  `last = None` in the start-of-calendar drain: the runs held to the end come out in strict order with no copies, so the check it feeds always passes
+cronproof._search.xǁ_Sortedǁdays__mutmut_2  cache read replaced by None: every lookup recomputes the same days, only more slowly
+cronproof._search.xǁ_Sortedǁdays__mutmut_3  cache read with the key None: it never hits, so every lookup recomputes the same days
+cronproof._search.xǁ_Sortedǁdays__mutmut_5  cache emptied at 512 entries instead of 513: changes when it is emptied, not the days it returns
+cronproof._search.xǁ_Sortedǁdays__mutmut_6  cache emptied at 514 entries instead of 513: changes when it is emptied, not the days it returns

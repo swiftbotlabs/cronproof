@@ -9,9 +9,12 @@ import sys
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from cronproof import Cron
+import pytest
+
+from cronproof import Cron, CronError, parse
 from cronproof import certify as cert
 from cronproof import cli
+from cronproof._days import first_weekday
 
 UTC = timezone.utc
 
@@ -118,3 +121,38 @@ def test_r3_r4_last_and_first_wall_minutes_of_the_calendar_in_an_overlap():
     assert [t.isoformat() for t in runs] == ["0001-01-01T00:00:00-02:00"]
     runs = Cron("0 0 1 1 *", tz=start, overlap="all").take(datetime(1, 1, 2, tzinfo=UTC), 5, reverse=True)
     assert [t.isoformat() for t in runs] == ["0001-01-01T00:00:00-03:00", "0001-01-01T00:00:00-02:00"]
+
+
+# ---- parser: the column of an error is where the first offending character is (P3, P11) ----
+
+@pytest.mark.parametrize("expr, message, column", [
+    ("0 0 1#2#3 * *", "'#' is only allowed in day-of-week", 5),
+    ("0 0 * * 1/5L", "step must be a number, not '5L'", 10),
+    ("0 0 * * 1-5L", "bad day-of-week value '5L'", 10),
+    ("0 */2/3/4 * * *", "only one '/' is allowed in an item", 5),
+    ("0 1-2-3-4 * * *", "only one '-' is allowed in a range", 5),
+    ("0 1,2,x * * *", "hour does not accept names: 'x'", 6),
+    ("0 1@2@3 * * *", "'@' is only allowed at the start of a macro", 3),
+    ("\x0b* * * * *", "character 'U+000B' is not allowed", 0),  # only space, tab, CR and LF are trimmed
+    ("* * * * *\x85", "character 'U+0085' is not allowed", 9),
+    ("0 /5 * * *", "missing value in hour", 2),
+    ("   ", "expression is empty", None),
+])
+def test_p11_first_offending_column(expr, message, column):
+    with pytest.raises(CronError) as e:
+        parse(expr)
+    assert (e.value.message, e.value.column, e.value.expression) == (message, column, expr)
+
+
+def test_p1_type_error_names_the_type():
+    with pytest.raises(TypeError) as e:
+        parse(5)
+    assert str(e.value) == "cron expression must be a str, not int"
+
+
+def test_cron_keeps_the_text_it_was_given():
+    assert Cron(" @daily ").expression == " @daily "
+
+
+def test_d6_first_weekday_is_cron_numbering():
+    assert [first_weekday(2027, m) for m in (8, 2, 3, 1)] == [0, 1, 1, 5]  # 1 August 2027 is a Sunday

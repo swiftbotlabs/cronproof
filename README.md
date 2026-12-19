@@ -6,7 +6,8 @@ zone, a `check` command that tells you on which real dates DST will move or merg
 checker that certifies every answer it gives. Its behaviour is written down first in [SPEC.md](SPEC.md).
 
 **Discipline: Precision.** Code Olympics Winter Championship 2026.
-**Demo video:** [docs/demo.mp4](docs/demo.mp4) (74 seconds, every output in it captured live from the CLI).
+**Demo video:** [docs/demo.mp4](docs/demo.mp4) (74 seconds, every output in it captured live from the CLI on
+18 December, before the checker and the mutation work, so its test count is the first day's).
 
 | | |
 | --- | --- |
@@ -213,9 +214,9 @@ before comparing results across a DST change (`tests/test_dst.py::test_n3_fold_i
    the canonical form re-parses to the same schedule, and any text at all either parses or raises `CronError`.
 4. **Mutation testing** ([docs/mutation.md](docs/mutation.md)). mutmut 3.10 made @MUT_TOTAL@ small changes to the
    package, one at a time (`<` to `<=`, a number plus one, a string changed, an argument dropped...), and ran the
-   tests against each. @MUT_KILLED@ were caught. The other @MUT_EQUIV@ cannot be caught by any input (for example
-   bisection splitting a range at a third instead of a half reaches the same second), and each is listed with that
-   reason. Working through the survivors found real bugs, now fixed: `explain` said "every every day of the week",
+   tests against each. @MUT_KILLED@ were caught. The other @MUT_EQUIV@ cannot be caught by any input (for example `>`
+   changed to `>=` when comparing with a wall time inside a DST gap, which no instant ever reads), and each is listed
+   with that reason. Working through the survivors found real bugs, now fixed: `explain` said "every every day of the week",
    "every the last Friday" and "June 31", and a gap that ends on a second (Liberia, 1972) was read to the minute.
 5. **Planted bugs.** `python tools/plant_bugs.py` plants 25 realistic bugs one at a time (overlap on the wrong pass,
    the gap read with the wrong offset, the `*/2` day rule, `L` always the 31st, leap years forgotten, `>=` instead of
@@ -283,11 +284,11 @@ before comparing results across a DST change (`tests/test_dst.py::test_n3_fold_i
 
 ## How AI tools were used
 
-An AI coding assistant was used as a pair programmer during the build: drafting parts of the implementation and the
-tests from the spec, running the mutation, differential and planted-bug tools, and reviewing the code. The spec, the
-choice of rules and defaults, the hand-worked expected values and the decision to check answers with a second
-implementation are ours, and every line was read and run before it was committed. The checker, the mutation gate and
-the planted bugs exist partly for that reason: they check the code and the tests instead of trusting them.
+An AI coding assistant was used throughout the build: drafting most of the implementation and the tests from the
+spec, running the mutation, differential and planted-bug tools, and reviewing the code. The spec, the choice of rules
+and defaults, the hand-worked expected values and the decision to check answers with a second implementation are ours,
+and every line was read and run before it was committed. The checker, the mutation gate and the planted bugs exist
+partly for that reason: they check the code and the tests instead of trusting them.
 
 ## When it was written
 
