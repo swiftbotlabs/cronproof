@@ -297,7 +297,7 @@ partly for that reason: they check the code and the tests instead of trusting th
 ## When it was written
 
 Every commit is after the start of the event (18 December 2026, 18:00 UTC): the first, the spec, is at 18:13 UTC,
-and `git log --format='%aI %s'` lists the rest (36 commits). Some commits show the builder's local time
+and `git log --format='%aI %s'` lists the rest (37 commits). Some commits show the builder's local time
 (+05:30); 23:43 +05:30 is 18:13 UTC.
 
 ## Layout
