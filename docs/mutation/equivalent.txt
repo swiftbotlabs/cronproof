@@ -1,2 +1,15 @@
 # Surviving mutants that no input can tell apart from the original, one per line: `mutant-name  reason`.
 # tools/mutation.py fails if a survivor is missing here, or if a mutant listed here is now killed.
+
+# certify.py: the independent checker
+cronproof.certify.x__gap_end__mutmut_23  `>` to `>=` against the wall time: the wall time lies inside a gap, so no instant ever reads exactly that time
+cronproof.certify.x_can_ever_run__mutmut_8  window starts in 2001 instead of 2000: 2001-2028 is again 28 consecutive Gregorian years (no century in between), which hold every month shape
+cronproof.certify.x_can_ever_run__mutmut_9  window starts on 1 February 2000: its 10227 days still cover 28 consecutive Januaries (2001-2028) and every other month 2000-2027
+cronproof.certify.x_can_ever_run__mutmut_10  window starts on 2 January 2000: the one day dropped (Saturday 1 January) comes back at the end, Saturday 1 January 2028
+cronproof.certify.x_can_ever_run__mutmut_16  window runs backwards from 2000: 1972-1999 is also 28 consecutive Gregorian years, a full cycle of month shapes
+cronproof.certify.x_can_ever_run__mutmut_19  one day more (1 January 2028): 2000-2027 already holds every month shape, so an extra day cannot change the answer
+cronproof.certify.x_from_json__mutmut_38  default zone "UTC" to "utc": the checker reads the name UTC in any case, as the engine does (T1)
+
+# _explain.py and _check.py
+cronproof._explain.x__dom_phrase__mutmut_15  step check up to day 32 instead of 31: day 32 is reached only with step 31, which leaves a single day, and a step needs at least two
+cronproof._check.x__dst_findings__mutmut_72  `>` to `>=` between the offsets before and after a change: transitions() reports only changes of the offset, so they are never equal

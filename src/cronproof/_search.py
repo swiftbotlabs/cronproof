@@ -83,33 +83,36 @@ def next_wall(s: _Sorted, w: datetime):
     return None
 
 
+LAST = (12, 31, 23, 59)  # month, day, hour, minute: the lookups below take the largest value at or below these
+
+
 def prev_wall(s: _Sorted, w: datetime):
     """Largest matching wall minute <= w, or None before year 1."""
     y, mo, d, h, mi = w.year, w.month, w.day, w.hour, w.minute
     while y >= 1:
         m2 = _last_at_or_before(s.months, mo)
         if m2 is None:
-            y, mo, d, h, mi = y - 1, 12, 31, 23, 59
+            y, (mo, d, h, mi) = y - 1, LAST
             continue
         if m2 != mo:
-            mo, d, h, mi = m2, 31, 23, 59
+            mo, (d, h, mi) = m2, LAST[1:]
         d2 = _last_at_or_before(s.days(y, mo), d)
         if d2 is None:
-            y, mo, d, h, mi = (y - 1, 12, 31, 23, 59) if mo == 1 else (y, mo - 1, 31, 23, 59)
+            mo, (d, h, mi) = mo - 1, LAST[1:]  # month 0: the month lookup finds nothing and moves to the previous year
             continue
         if d2 != d:
-            d, h, mi = d2, 23, 59
+            d, (h, mi) = d2, LAST[2:]
         h2 = _last_at_or_before(s.hours, h)
         if h2 is None:
-            d, h, mi = d - 1, 23, 59  # day 0: the day lookup finds nothing and moves to the previous month
+            d, (h, mi) = d - 1, LAST[2:]  # day 0: the day lookup finds nothing and moves to the previous month
             continue
         if h2 != h:
-            h, mi = h2, 59
+            h, mi = h2, LAST[3]
         m3 = _last_at_or_before(s.minutes, mi)
         if m3 is None:
-            h, mi = h - 1, 59
+            h, mi = h - 1, LAST[3]
             if h < 0:
-                d, h = d - 1, 23
+                d, h = d - 1, LAST[2]
             continue
         return datetime(y, mo, d, h, m3)
     return None

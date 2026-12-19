@@ -163,7 +163,7 @@ def _certified(args, cron, start, times) -> int:
 
 
 def main(argv=None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
+    """Run the command line; argv=None reads sys.argv, as argparse does."""
     try:
         code = run(argv)
         sys.stdout.flush()
