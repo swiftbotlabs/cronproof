@@ -31,3 +31,4 @@ cronproof._search.xǁ_Sortedǁdays__mutmut_2  cache read replaced by None: every
 cronproof._search.xǁ_Sortedǁdays__mutmut_3  cache read with the key None: it never hits, so every lookup recomputes the same days
 cronproof._search.xǁ_Sortedǁdays__mutmut_5  cache emptied at 512 entries instead of 513: changes when it is emptied, not the days it returns
 cronproof._search.xǁ_Sortedǁdays__mutmut_6  cache emptied at 514 entries instead of 513: changes when it is emptied, not the days it returns
+cronproof._days.x_year_types_without_fire__mutmut_9  months counted from 0: month 0 is in no schedule and has length 0 in calendar.mdays, so the weekday carried into January is unchanged
