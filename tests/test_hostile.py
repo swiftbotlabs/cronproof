@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from cronproof import Cron, CronError
+from limits import limit
 
 UTC = timezone.utc
 
@@ -21,7 +22,7 @@ def test_megabyte_expression_rejected_fast():
     t = time.perf_counter()
     with pytest.raises(CronError, match="longer than 1024"):
         Cron(expr)
-    assert time.perf_counter() - t < 0.05
+    assert time.perf_counter() - t < limit(0.05)
 
 
 def test_longest_legal_expression_parses_fast():
@@ -29,7 +30,7 @@ def test_longest_legal_expression_parses_fast():
     assert len(expr) == 1022
     c, took = timed(lambda: Cron(expr))
     assert str(c) == "* * * * *"
-    assert took < 0.2
+    assert took < limit(0.2)
 
 
 @pytest.mark.parametrize("expr", ["0 0 29 2 *", "0 0 * 2 1#5", "0 0 */30 2 MON", "59 23 31 12 5L"])
@@ -37,20 +38,20 @@ def test_rare_schedules_are_found_without_minute_scanning(expr):
     c = Cron(expr, tz="America/New_York")
     got, took = timed(lambda: c.take(datetime(2027, 1, 1, tzinfo=UTC), 3))
     assert len(got) == 3
-    assert took < 0.5
+    assert took < limit(0.5)
 
 
 def test_never_fires_returns_none_instantly():
     c = Cron("0 0 30 2 *", tz="Europe/London")
     got, took = timed(lambda: (c.next(datetime(2027, 1, 1, tzinfo=UTC)), c.prev(datetime(2027, 1, 1, tzinfo=UTC))))
     assert got == (None, None)
-    assert took < 0.01
+    assert took < limit(0.01)
 
 
 def test_dense_schedule_in_dst_zone_is_quick():
     c = Cron("* * * * *", tz="America/New_York")
     _, took = timed(lambda: [c.next(datetime(2027, 3, 14, 6, 59, tzinfo=UTC) + timedelta(minutes=i)) for i in range(50)])
-    assert took < 2.0
+    assert took < limit(2.0)
 
 
 # ---- the ends of time (N4) ----

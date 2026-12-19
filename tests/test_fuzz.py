@@ -16,13 +16,14 @@ from cronproof import certify as cert
 from cronproof._check import check
 from cronproof._explain import explain
 from cronproof.cli import main
+from limits import limit
 from strategies import ALL_ZONES, expressions
 
 UTC = timezone.utc
 SCALE = 10 if os.environ.get("CRONPROOF_DEEP") else 1
 FUZZ = settings(max_examples=500 * SCALE, deadline=None, suppress_health_check=list(HealthCheck))
-PARSE_LIMIT = 0.1   # seconds, for any input up to the 1024-character limit and beyond
-SEARCH_LIMIT = 1.0  # seconds, for next/prev on any valid schedule, any zone, any start
+PARSE_LIMIT = limit(0.1)   # seconds, for any input up to the 1024-character limit and beyond
+SEARCH_LIMIT = limit(1.0)  # seconds, for next/prev on any valid schedule, any zone, any start
 
 
 def parse(text):
@@ -136,7 +137,7 @@ def test_explain_and_check_never_crash(expr, zone, year):
     t = time.perf_counter()
     for f in check(c, datetime(year, 1, 1, tzinfo=UTC)):
         assert f.level in ("info", "warning", "error") and f.message
-    assert time.perf_counter() - t < 5.0  # check probes 2 years of zone offsets hour by hour
+    assert time.perf_counter() - t < limit(5.0)  # check probes 2 years of zone offsets hour by hour
 
 
 @FUZZ
