@@ -204,3 +204,27 @@ def test_check_looks_exactly_732_days_ahead():
     change = datetime(2029, 3, 25, 1, tzinfo=UTC)  # London's spring change in 2029
     assert len(messages("30 1 * * *", "Europe/London", start=change - timedelta(days=732))) == 5
     assert len(messages("30 1 * * *", "Europe/London", start=change - timedelta(days=733))) == 4
+
+
+def test_explain_or_joins_weekdays_and_last_weekdays():
+    assert explain(Cron("0 0 */2 * MON,5L").fields) == ("At 00:00 on every 2nd day of the month (1, 3, 5, ..., 31), "
+                                                       "but only when that day is Monday or the last Friday of the month")
+
+
+def test_check_dates_are_local_dates():
+    # Anchorage changes at 11:00 UTC: 14 March there, already 15 March in the far east
+    assert messages("30 2 * * *", "America/Anchorage")[0][2] == (
+        "2027-03-14: 02:00-02:59 does not exist in America/Anchorage (clocks go forward); "
+        "the 02:30 run happens at 03:00 instead")
+
+
+def test_check_five_runs_show_four_and_dots():
+    assert messages("*/12 1 * * *", "Europe/London")[0][2] == LONDON_GAP + (
+        "the runs at 01:00, 01:12, 01:24, 01:36 ... happen once, at 02:00")
+
+
+@pytest.mark.parametrize("start", [datetime(2027, 1, 1, 0, 0, 0, 500000, tzinfo=UTC),
+                                   datetime(2027, 1, 1, 0, 0, 59, 999999, tzinfo=UTC),
+                                   datetime(2027, 3, 28, 0, 59, 59, 999999, tzinfo=UTC)])  # just before the change
+def test_check_any_start_instant_gives_the_same_notes(start):
+    assert messages("*/20 1 * * *", "Europe/London", start=start)[:2] == messages("*/20 1 * * *", "Europe/London")[:2]

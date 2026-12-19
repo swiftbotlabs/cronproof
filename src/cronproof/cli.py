@@ -46,13 +46,13 @@ def _parse_time(text: str, tz) -> datetime:
             delta = timedelta(0)
         else:
             sign = -1 if off[0] == "-" else 1
-            hh, mm = int(off[1:3]), int(off[4:6])
+            hh, mm = int(off[1:3]), int(off[4:])  # off is +HH:MM
             if hh > 23 or mm > 59:
                 raise UsageError(f"--from offset {off} is out of range")
             delta = sign * timedelta(hours=hh, minutes=mm)
         return wall.replace(tzinfo=timezone(delta))
     try:
-        kind, instants = classify(wall.replace(second=0, microsecond=0), tz)
+        kind, instants = classify(wall, tz)  # seconds count: Liberia's 1972 gap ended at 00:44:30
     except OverflowError:
         raise UsageError(f"--from {text!r} is outside the supported years") from None
     if kind == GAP:

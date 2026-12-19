@@ -299,3 +299,11 @@ def test_c4_help_and_version_exit_zero():
         assert text in flat, text
     code, out, _ = cli("check", "--help")
     assert "look at DST changes from here (default now)" in " ".join(out.split())
+
+
+def test_c2_seconds_count_in_a_gap_that_ends_on_a_second():
+    monrovia = ZoneInfo("Africa/Monrovia")  # 1972-01-07: 00:00-00:44:29 never happened
+    assert _parse_time("1972-01-07T00:44:45", monrovia) == datetime(1972, 1, 7, 0, 44, 45, tzinfo=UTC)
+    assert _parse_time("1972-01-07T00:44:30", monrovia) == datetime(1972, 1, 7, 0, 44, 30, tzinfo=UTC)
+    with pytest.raises(UsageError, match="does not exist in Africa/Monrovia"):
+        _parse_time("1972-01-07T00:44:29.999999", monrovia)

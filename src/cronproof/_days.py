@@ -71,13 +71,11 @@ def year_types_without_fire(f: Fields) -> list:
     for leap in (False, True):
         for jan1 in range(7):
             wd = jan1
-            hit = False
             for m in range(1, 13):
                 length = 29 if (m == 2 and leap) else _lengths(m)[0]
                 if m in f.months and days_in_shape(f, length, wd):
-                    hit = True
                     break
                 wd = (wd + length) % 7
-            if not hit:
+            else:  # no month of this kind of year has a matching day
                 missing.append((leap, jan1))
     return missing

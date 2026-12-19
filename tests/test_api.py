@@ -95,3 +95,8 @@ def test_transitions_bisect_to_the_second():
     assert transitions(UTC, datetime(2027, 1, 1), datetime(2029, 1, 1)) == []
     monrovia = transitions(ZoneInfo("Africa/Monrovia"), datetime(1972, 1, 6), datetime(1972, 1, 8))
     assert monrovia == [(datetime(1972, 1, 7, 0, 44, 30), timedelta(minutes=-44, seconds=-30), timedelta(0))]
+
+
+def test_parse_is_cron_with_the_same_defaults():
+    assert parse("@daily") == Cron("0 0 * * *") and repr(parse("@daily")).endswith("gap='shift', overlap='first')")
+    assert parse("@daily", "Europe/Paris", gap="skip") == Cron("0 0 * * *", tz="Europe/Paris", gap="skip")

@@ -57,7 +57,7 @@ def _first_true(lo: datetime, hi: datetime, past) -> datetime:
 
 
 def classify(wall: datetime, tz: tzinfo):
-    """Return (kind, instants) for a naive wall-clock time.
+    """Return (kind, instants) for a naive wall-clock time in whole seconds (a fraction still gets the right kind).
 
     normal:  one instant (T1)
     overlap: two instants, earlier first (T3)

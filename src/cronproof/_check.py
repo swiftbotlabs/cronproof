@@ -51,7 +51,7 @@ def check(cron, start: datetime, years: int = 2) -> list:
 
 
 def _dst_findings(cron, start, years):
-    t0 = to_instant(start).replace(second=0, microsecond=0)  # whole minutes, so transitions land on whole seconds
+    t0 = to_instant(start)
     try:
         t1 = t0 + timedelta(days=366 * years)
     except OverflowError:

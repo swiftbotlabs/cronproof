@@ -25,6 +25,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 UTC = timezone.utc
@@ -150,15 +151,17 @@ def _readings(wall: datetime, tz) -> list:
 
 
 def _gap_end(wall: datetime, tz) -> datetime:
-    """The first instant after the gap that swallows `wall`: the first instant whose local time is past it."""
-    lo, hi = sorted(wall.replace(tzinfo=tz, fold=f).astimezone(UTC) for f in (0, 1))  # local(lo) < wall < local(hi)
+    """The first instant after the gap that swallows `wall`: the first whole second whose local time is past it.
+    (Offsets are whole seconds, so every gap ends on one: Liberia's 1972 change ended its gap at 00:44:30.)"""
+    # wall read with the offsets from before and after the gap, as naive UTC: local(lo) < wall < local(hi)
+    lo, hi = sorted(wall - wall.replace(tzinfo=tz, fold=f).utcoffset() for f in (0, 1))
     while hi - lo > timedelta(seconds=1):
-        mid = lo + timedelta(seconds=(hi - lo) // timedelta(seconds=1) // 2)
-        if mid.astimezone(tz).replace(tzinfo=None) > wall:
+        mid = lo + timedelta(seconds=(hi - lo) // timedelta(seconds=2))
+        if mid.replace(tzinfo=UTC).astimezone(tz).replace(tzinfo=None) > wall:
             hi = mid
         else:
             lo = mid
-    return hi
+    return hi.replace(tzinfo=UTC)
 
 
 def day_runs(rule: Rule, d: date, tz, gap: str, overlap: str) -> set:
@@ -184,8 +187,8 @@ def can_ever_run(rule: Rule) -> bool:
     """Is there any day, in any year, that matches? The 28 years 2000-2027 hold every month in every length it can
     have, starting on every weekday (leap Februaries too: Feb 1 moves 5 weekdays every 4 years), so checking them is
     enough."""
-    return any(day_matches(rule, date(y, m, 1) + timedelta(days=i))
-               for y in range(2000, 2028) for m in sorted(rule.months) for i in range(_month_length(y, m)))
+    first = date(2000, 1, 1)
+    return any(day_matches(rule, first + timedelta(days=i)) for i in range(10227))  # to 31 December 2027
 
 
 def _days(lo: date, hi: date, months: set):
@@ -295,8 +298,10 @@ def _run_beyond(rule, tz, gap, overlap, edge: datetime, forward: bool):
     if not can_ever_run(rule):
         return None
     if forward:
-        lo = _local_date(edge, tz)
-        days = _days(lo - timedelta(days=1) if lo > date.min else lo, date.max, rule.months)
+        # A run after edge belongs to edge's local day or a later one. A run moved forward out of a gap lands where
+        # the gap ends; if that is on a later day, it is the first instant of that day, so it cannot follow an edge
+        # that is already on that day.
+        days = _days(_local_date(edge, tz), date.max, rule.months)
     else:
         days = _days(date.min, _local_date(edge, tz), rule.months)
     for d in days:
@@ -324,8 +329,8 @@ def main(argv=None) -> int:
         print("usage: python -m cronproof.certify ANSWER.json   (- for stdin)", file=sys.stderr)
         return 2
     try:
-        text = sys.stdin.read() if argv[0] == "-" else open(argv[0], encoding="utf-8").read()
-        obj = json.loads(text)
+        data = sys.stdin.buffer.read() if argv[0] == "-" else Path(argv[0]).read_bytes()
+        obj = json.loads(data)  # JSON text is UTF-8 (or UTF-16/32, which json detects): no locale involved
     except (OSError, ValueError) as e:
         print(f"certify: cannot read the answer: {e}", file=sys.stderr)
         return 2

@@ -53,7 +53,7 @@ def test_v4_checker_imports_nothing_from_cronproof():
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0, f"relative import in certify.py: from {'.' * node.level}{node.module}"
             imported.add(node.module.split(".")[0])
-    assert imported <= {"__future__", "json", "re", "sys", "dataclasses", "datetime", "zoneinfo"}, imported
+    assert imported <= {"__future__", "json", "re", "sys", "dataclasses", "datetime", "pathlib", "zoneinfo"}, imported
 
 
 # --- V1-V3: right answers are certified --------------------------------------------------------------------------
@@ -261,7 +261,7 @@ def run_module(args, stdin=None):
     """`python -m cronproof.certify ARGS`, called in this process (cert.main) with its own stdin and streams."""
     out, err = io.StringIO(), io.StringIO()
     real_stdin = sys.stdin
-    sys.stdin = io.StringIO(stdin or "")
+    sys.stdin = io.TextIOWrapper(io.BytesIO((stdin or "").encode("utf-8")), encoding="utf-8")
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = cert.main(list(args))
@@ -447,3 +447,81 @@ def test_v5_from_json_defaults_and_n():
     with pytest.raises(cert.Refused, match="is not after the start"):
         cert.from_json(back)  # direction defaults to next
     assert cert.from_json(dict(back, direction="prev")).runs == 1
+
+
+# ---- gaps that end on a second, short answers seen from far-off zones, and the module's exact output ----
+
+def test_v2_a_gap_that_ends_on_a_second():
+    """Liberia moved from UTC-0:44:30 to UTC at midnight on 7 January 1972, so 00:00-00:44:29 never happened."""
+    start = datetime(1972, 1, 1, tzinfo=UTC)
+    shift = Cron("15 0 7 1 *", tz="Africa/Monrovia").take(start, 2)
+    assert [t.isoformat() for t in shift] == ["1972-01-07T00:44:30+00:00", "1973-01-07T00:15:00+00:00"]
+    assert cert.certify("15 0 7 1 *", "Africa/Monrovia", "shift", "first", start, shift, "next", 2).runs == 2
+    late = [shift[0] + timedelta(seconds=1), shift[1]]  # one second late is a different answer
+    with pytest.raises(cert.Refused, match="missing run 1972-01-07T00:44:30"):
+        cert.certify("15 0 7 1 *", "Africa/Monrovia", "shift", "first", start, late, "next", 2)
+    skip = Cron("15 0 7 1 *", tz="Africa/Monrovia", gap="skip").take(start, 1)
+    assert cert.certify("15 0 7 1 *", "Africa/Monrovia", "skip", "first", start, skip, "next", 1).runs == 1
+
+
+def refusal(*args):
+    with pytest.raises(cert.Refused) as e:
+        cert.certify(*args)
+    return str(e.value)
+
+
+def test_v3_short_answers_name_the_run_left_out_in_any_zone():
+    # 23:00 on 30 December at UTC-12 is already 1 January in the far east: the run 30 minutes later is still found
+    start = datetime(2026, 12, 30, 22, 59, tzinfo=ZoneInfo("Etc/GMT+12"))
+    first = Cron("0,30 23 * * *", tz="Etc/GMT+12").next(start)
+    assert refusal("0,30 23 * * *", "Etc/GMT+12", "shift", "first", start, [first], "next", 2) == (
+        "only 1 of 2 runs given, but the schedule also runs at 2026-12-30T23:30:00-12:00, after the last run given")
+    # backwards to the first day of the calendar at UTC+14: midnight on 1 January of year 1 is year 0 in UTC
+    start = datetime(1, 1, 2, 0, 30, tzinfo=ZoneInfo("Etc/GMT-14"))
+    assert refusal("0 0 * * *", "Etc/GMT-14", "shift", "first", start, [], "prev", 1) == (
+        "only 0 of 1 runs given, but the schedule also runs at 0001-01-02T00:00:00+14:00, before the start")
+    assert refusal("0 0 * * *", "UTC", "shift", "first", datetime(1, 1, 1, tzinfo=UTC), [], "next", 1) == (
+        "only 0 of 1 runs given, but the schedule also runs at 0001-01-02T00:00:00+00:00, after the start")
+
+
+@pytest.mark.parametrize("gap, overlap, start, expr, left_out", [
+    ("shift", "first", "2027-03-14T00:00", "30 2 * * *", "2027-03-14T03:00:00-04:00"),   # moved out of the gap
+    ("skip", "first", "2027-03-14T00:00", "30 2 * * *", "2027-03-15T02:30:00-04:00"),
+    ("shift", "all", "2027-11-07T01:45-04:00", "30 1 * * *", "2027-11-07T01:30:00-05:00"),  # second pass
+    ("shift", "first", "2027-11-07T01:45-04:00", "30 1 * * *", "2027-11-08T01:30:00-05:00"),
+])
+def test_v3_the_run_left_out_follows_the_dst_policy(gap, overlap, start, expr, left_out):
+    s = datetime.fromisoformat(start)
+    s = s if s.tzinfo else s.replace(tzinfo=ZoneInfo("America/New_York"))
+    assert refusal(expr, "America/New_York", gap, overlap, s, [], "next", 1) == (
+        f"only 0 of 1 runs given, but the schedule also runs at {left_out}, after the start")
+
+
+def test_v5_module_output_exactly(tmp_path, monkeypatch):
+    def answer(**kw):
+        obj = dict({"expression": "0 0 * * *", "tz": "UTC", "from": "2027-01-01T00:00:00+00:00"}, **kw)
+        return json.dumps(obj)
+    one = run_module(["-"], answer(runs=["2027-01-02T00:00:00+00:00"], n=1))
+    assert (one.returncode, one.stdout) == (0, "CERTIFIED: 1 run; every matching minute of 3 days "
+                                               "(2026-12-31 to 2027-01-02) checked\n")
+    two = run_module(["-"], answer(runs=["2027-01-02T00:00:00+00:00", "2027-01-03T00:00:00+00:00"], n=2))
+    assert two.stdout.startswith("CERTIFIED: 2 runs; every matching minute of 4 days")
+    none = run_module(["-"], answer(expression="0 0 30 2 *", runs=[], n=3))
+    assert (none.returncode, none.stdout) == (0, "CERTIFIED: no runs, and the schedule has none in years 1-9999 "
+                                                 "beyond the start\n")
+    usage = run_module(["a.json", "b.json"])
+    assert (usage.returncode, usage.stdout, usage.stderr) == (2, "", "usage: python -m cronproof.certify ANSWER.json"
+                                                                     "   (- for stdin)\n")
+    bad = run_module(["-"], "{not json")
+    assert (bad.returncode, bad.stderr) == (2, "certify: cannot read the answer: Expecting property name enclosed in "
+                                               "double quotes: line 1 column 2 (char 1)\n")
+    gone = run_module([str(tmp_path / "missing.json")])
+    assert gone.returncode == 2 and gone.stderr.startswith("certify: cannot read the answer: [Errno 2] ")
+    # a file is read as UTF-8 whatever the locale, and the command line is read when no list is passed
+    path = tmp_path / "a.json"
+    path.write_bytes(answer(runs=["2027-01-02T00:00:00+00:00"], n=1, note="café ☕").encode("utf-8"))
+    monkeypatch.setattr(sys, "argv", ["certify", str(path)])
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert cert.main() == 0
+    assert out.getvalue().startswith("CERTIFIED: 1 run;")
