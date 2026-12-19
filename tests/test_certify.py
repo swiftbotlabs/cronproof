@@ -19,6 +19,7 @@ from cronproof import Cron
 from cronproof import certify as cert
 from cronproof.cli import main
 from oracle import fires_between
+from procenv import child_env
 from strategies import expressions, policies, start_instants, zones
 
 UTC = timezone.utc
@@ -249,7 +250,7 @@ def test_v5_cli_exit_3_when_the_engine_is_wrong(monkeypatch, capsys):
 
 def run_module(args, stdin=None):
     return subprocess.run([sys.executable, "-m", "cronproof.certify", *args], input=stdin, capture_output=True,
-                          text=True, timeout=60)
+                          text=True, timeout=60, env=child_env())
 
 
 def test_v5_module_exit_codes(tmp_path):

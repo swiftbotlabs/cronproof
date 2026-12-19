@@ -7,11 +7,12 @@ import sys
 import pytest
 
 from cronproof.cli import main
+from procenv import child_env
 
 
 def cli(*args, stdin=None):
     p = subprocess.run([sys.executable, "-m", "cronproof", *args], capture_output=True, text=True, timeout=60,
-                       input=stdin)
+                       input=stdin, env=child_env())
     return p.returncode, p.stdout, p.stderr
 
 
@@ -136,7 +137,7 @@ def test_end_of_time_is_quiet():
 
 def test_broken_pipe_is_quiet():
     p = subprocess.run(f'"{sys.executable}" -m cronproof next "* * * * *" -n 1000 | head -1', shell=True,
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, env=child_env())
     assert len(p.stdout.splitlines()) == 1
     assert "Traceback" not in p.stderr and "BrokenPipe" not in p.stderr
 
