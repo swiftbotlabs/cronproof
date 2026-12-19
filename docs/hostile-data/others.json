@@ -1,0 +1,407 @@
+{
+ "versions": {
+  "croniter": "8.0.0",
+  "APScheduler": "3.11.3"
+ },
+ "python": "3.14.4",
+ "rows": [
+  {
+   "id": "leap-2100",
+   "croniter": {
+    "answer": [
+     "2104-02-29T00:00Z",
+     "2108-02-29T00:00Z"
+    ],
+    "seconds": 0.00017286697402596474
+   },
+   "APScheduler": {
+    "answer": [
+     "2104-02-29T00:00Z",
+     "2108-02-29T00:00Z"
+    ],
+    "seconds": 0.0003055980196222663
+   }
+  },
+  {
+   "id": "leap-prev",
+   "croniter": {
+    "answer": [
+     "2096-02-29T00:00Z",
+     "2092-02-29T00:00Z"
+    ],
+    "seconds": 0.00016972096636891365
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "no previous-run call"
+    },
+    "seconds": 1.1919764801859856e-06
+   }
+  },
+  {
+   "id": "feb-30",
+   "croniter": {
+    "answer": [],
+    "seconds": 0.0002600520383566618
+   },
+   "APScheduler": {
+    "answer": [],
+    "seconds": 0.11802789999637753
+   }
+  },
+  {
+   "id": "apr-31",
+   "croniter": {
+    "answer": [],
+    "seconds": 0.00025854900013655424
+   },
+   "APScheduler": {
+    "answer": [],
+    "seconds": 0.10841353808064014
+   }
+  },
+  {
+   "id": "short-months",
+   "croniter": {
+    "answer": [
+     "2027-03-31T00:00Z",
+     "2027-05-31T00:00Z",
+     "2027-07-31T00:00Z",
+     "2027-08-31T00:00Z"
+    ],
+    "seconds": 0.00018855708185583353
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-03-31T00:00Z",
+     "2027-05-31T00:00Z",
+     "2027-07-31T00:00Z",
+     "2027-08-31T00:00Z"
+    ],
+    "seconds": 0.0002552829682826996
+   }
+  },
+  {
+   "id": "last-day",
+   "croniter": {
+    "answer": [
+     "2028-01-31T00:00Z",
+     "2028-02-29T00:00Z",
+     "2028-03-31T00:00Z"
+    ],
+    "seconds": 0.00013616704382002354
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "ValueError: Unrecognized expression \"L\" for field \"day\""
+    },
+    "seconds": 1.617101952433586e-05
+   }
+  },
+  {
+   "id": "5th-monday-feb",
+   "croniter": {
+    "answer": [
+     "2044-02-29T00:00Z",
+     "2072-02-29T00:00Z"
+    ],
+    "seconds": 0.0004634360084310174
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-02-01T00:00Z",
+     "2027-02-08T00:00Z"
+    ],
+    "seconds": 0.00018171302508562803
+   }
+  },
+  {
+   "id": "5th-monday-num",
+   "croniter": {
+    "answer": [
+     "2044-02-29T00:00Z",
+     "2072-02-29T00:00Z"
+    ],
+    "seconds": 0.00035083398688584566
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "ValueError: Unrecognized expression \"1#5\" for field \"day_of_week\""
+    },
+    "seconds": 2.1761050447821617e-05
+   }
+  },
+  {
+   "id": "2nd-friday",
+   "croniter": {
+    "answer": [
+     "2027-01-08T00:00Z",
+     "2027-02-12T00:00Z",
+     "2027-03-12T00:00Z"
+    ],
+    "seconds": 0.00016059400513768196
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-01-08T00:00Z",
+     "2027-01-15T00:00Z",
+     "2027-01-22T00:00Z"
+    ],
+    "seconds": 0.0003313659690320492
+   }
+  },
+  {
+   "id": "last-friday",
+   "croniter": {
+    "answer": {
+     "error": "CroniterNotAlphaError: [0 0 * * 5l] is not acceptable"
+    },
+    "seconds": 3.0057039111852646e-05
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "ValueError: Unrecognized expression \"5L\" for field \"day_of_week\""
+    },
+    "seconds": 1.9527040421962738e-05
+   }
+  },
+  {
+   "id": "or-rule",
+   "croniter": {
+    "answer": [
+     "2027-01-08T00:00Z",
+     "2027-01-13T00:00Z",
+     "2027-01-15T00:00Z"
+    ],
+    "seconds": 0.00018559105228632689
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-08-13T00:00Z",
+     "2028-10-13T00:00Z",
+     "2029-04-13T00:00Z"
+    ],
+    "seconds": 0.0006546679651364684
+   }
+  },
+  {
+   "id": "or-rule-never-dom",
+   "croniter": {
+    "answer": [
+     "2027-02-01T00:00Z",
+     "2027-02-08T00:00Z"
+    ],
+    "seconds": 0.0005353429587557912
+   },
+   "APScheduler": {
+    "answer": [],
+    "seconds": 0.11308329901657999
+   }
+  },
+  {
+   "id": "star-step-and",
+   "croniter": {
+    "answer": [
+     "2027-01-03T00:00Z",
+     "2027-01-04T00:00Z",
+     "2027-01-05T00:00Z"
+    ],
+    "seconds": 0.0002193039981648326
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-01-11T00:00Z",
+     "2027-01-25T00:00Z",
+     "2027-02-01T00:00Z"
+    ],
+    "seconds": 0.00032773998100310564
+   }
+  },
+  {
+   "id": "star-step-dow",
+   "croniter": {
+    "answer": [
+     "2027-01-02T00:00Z",
+     "2027-01-03T00:00Z",
+     "2027-01-05T00:00Z",
+     "2027-01-07T00:00Z"
+    ],
+    "seconds": 0.00015813892241567373
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-01-03T00:00Z",
+     "2027-01-04T00:00Z",
+     "2027-01-06T00:00Z",
+     "2027-01-08T00:00Z"
+    ],
+    "seconds": 0.00021863298024982214
+   }
+  },
+  {
+   "id": "range-step-or",
+   "croniter": {
+    "answer": [
+     "2027-01-03T00:00Z",
+     "2027-01-04T00:00Z",
+     "2027-01-05T00:00Z",
+     "2027-01-07T00:00Z"
+    ],
+    "seconds": 0.000257337000221014
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-01-11T00:00Z",
+     "2027-01-25T00:00Z",
+     "2027-02-01T00:00Z",
+     "2027-02-15T00:00Z"
+    ],
+    "seconds": 0.00044590409379452467
+   }
+  },
+  {
+   "id": "step-59",
+   "croniter": {
+    "answer": [
+     "2027-01-01T00:59Z",
+     "2027-01-01T01:00Z",
+     "2027-01-01T01:59Z"
+    ],
+    "seconds": 0.00010738300625234842
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-01-01T00:59Z",
+     "2027-01-01T01:00Z",
+     "2027-01-01T01:59Z"
+    ],
+    "seconds": 0.00011879403609782457
+   }
+  },
+  {
+   "id": "step-1000",
+   "croniter": {
+    "answer": [
+     "2027-01-01T01:00Z",
+     "2027-01-01T02:00Z"
+    ],
+    "seconds": 9.174307342618704e-05
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "ValueError: Error validating expression '*/1000': the step value (1000) is higher than the total range of the expression (59)"
+    },
+    "seconds": 2.6409979909658432e-05
+   }
+  },
+  {
+   "id": "step-25-hours",
+   "croniter": {
+    "answer": [
+     "2027-01-02T00:00Z",
+     "2027-01-03T00:00Z"
+    ],
+    "seconds": 9.743392001837492e-05
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "ValueError: Error validating expression '*/25': the step value (25) is higher than the total range of the expression (23)"
+    },
+    "seconds": 2.6280060410499573e-05
+   }
+  },
+  {
+   "id": "year-9999",
+   "croniter": {
+    "answer": [
+     "9999-12-31T00:00Z"
+    ],
+    "seconds": 7.360894232988358e-05
+   },
+   "APScheduler": {
+    "answer": [
+     "9999-12-31T00:00Z"
+    ],
+    "seconds": 0.00010845507495105267
+   }
+  },
+  {
+   "id": "year-1",
+   "croniter": {
+    "answer": [
+     "0001-01-02T00:00Z",
+     "0001-01-01T00:00Z"
+    ],
+    "seconds": 9.474903345108032e-05
+   },
+   "APScheduler": {
+    "answer": {
+     "error": "no previous-run call"
+    },
+    "seconds": 1.05204526335001e-06
+   }
+  },
+  {
+   "id": "never-after-9997",
+   "croniter": {
+    "answer": [],
+    "seconds": 5.681789480149746e-05
+   },
+   "APScheduler": {
+    "answer": [],
+    "seconds": 9.246496483683586e-05
+   }
+  },
+  {
+   "id": "apia-skipped-day",
+   "croniter": {
+    "answer": [
+     "2011-12-30T10:00Z",
+     "2012-12-29T22:00Z"
+    ],
+    "seconds": 0.0034751719795167446
+   },
+   "APScheduler": {
+    "answer": [
+     "2011-12-30T22:00Z",
+     "2012-12-29T22:00Z"
+    ],
+    "seconds": 0.00010983692482113838
+   }
+  },
+  {
+   "id": "london-spring",
+   "croniter": {
+    "answer": [
+     "2027-03-31T23:00Z",
+     "2027-04-30T23:00Z"
+    ],
+    "seconds": 0.00010531896259635687
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-04-30T23:00Z",
+     "2027-05-31T23:00Z"
+    ],
+    "seconds": 0.00013778998982161283
+   }
+  },
+  {
+   "id": "ny-gap",
+   "croniter": {
+    "answer": [
+     "2027-03-14T07:00Z",
+     "2027-03-15T06:30Z"
+    ],
+    "seconds": 0.00025911000557243824
+   },
+   "APScheduler": {
+    "answer": [
+     "2027-03-14T07:30Z",
+     "2027-03-15T06:30Z"
+    ],
+    "seconds": 0.00011215300764888525
+   }
+  }
+ ]
+}
