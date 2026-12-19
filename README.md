@@ -152,8 +152,8 @@ others.json OUT.md`. The cronie runs need Linux with bwrap and apt: `python tool
 
 All 24 hostile cases (leap days across 2100, February 30, the 5th Monday of February, steps larger than the field,
 the first and last minutes of the calendar, Samoa's lost day), with times and every difference explained:
-[docs/hostile.md](docs/hostile.md). cronproof answers each of them in under half a millisecond, and decides that
-`0 0 30 2 *` never runs in 0.08 ms (APScheduler searches for about 115 ms).
+[docs/hostile.md](docs/hostile.md). cronproof answers each of them in well under a millisecond, and decides that
+`0 0 30 2 *` never runs in 0.07 ms (APScheduler searches for about 118 ms).
 
 ## Command line
 

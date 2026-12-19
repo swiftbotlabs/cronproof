@@ -8,7 +8,7 @@
     "2104-02-29T00:00Z",
     "2108-02-29T00:00Z"
    ],
-   "seconds": 0.00017419899813830853,
+   "seconds": 0.00020038895308971405,
    "certify": "certified (339 days checked)"
   },
   {
@@ -17,19 +17,19 @@
     "2096-02-29T00:00Z",
     "2092-02-29T00:00Z"
    ],
-   "seconds": 0.00015229801647365093,
+   "seconds": 0.00016979104839265347,
    "certify": "certified (311 days checked)"
   },
   {
    "id": "feb-30",
    "answer": [],
-   "seconds": 6.874999962747097e-05,
+   "seconds": 7.432093843817711e-05,
    "certify": "certified: no run in 1-9999"
   },
   {
    "id": "apr-31",
    "answer": [],
-   "seconds": 5.132704973220825e-05,
+   "seconds": 5.170807708054781e-05,
    "certify": "certified: no run in 1-9999"
   },
   {
@@ -40,7 +40,7 @@
     "2027-07-31T00:00Z",
     "2027-08-31T00:00Z"
    ],
-   "seconds": 0.0001331219682469964,
+   "seconds": 0.00012629898265004158,
    "certify": "certified (214 days checked)"
   },
   {
@@ -50,7 +50,7 @@
     "2028-02-29T00:00Z",
     "2028-03-31T00:00Z"
    ],
-   "seconds": 9.29760280996561e-05,
+   "seconds": 9.346695151180029e-05,
    "certify": "certified (78 days checked)"
   },
   {
@@ -59,7 +59,7 @@
     "2044-02-29T00:00Z",
     "2072-02-29T00:00Z"
    ],
-   "seconds": 0.0003759210230782628,
+   "seconds": 0.0005386589327827096,
    "certify": "certified (1300 days checked)"
   },
   {
@@ -68,7 +68,7 @@
     "2044-02-29T00:00Z",
     "2072-02-29T00:00Z"
    ],
-   "seconds": 0.0003688279539346695,
+   "seconds": 0.0004011989803984761,
    "certify": "certified (1300 days checked)"
   },
   {
@@ -78,7 +78,7 @@
     "2027-02-12T00:00Z",
     "2027-03-12T00:00Z"
    ],
-   "seconds": 8.381810039281845e-05,
+   "seconds": 0.0001259580021724105,
    "certify": "certified (72 days checked)"
   },
   {
@@ -87,7 +87,7 @@
     "2027-01-29T00:00Z",
     "2027-02-26T00:00Z"
    ],
-   "seconds": 6.671599112451077e-05,
+   "seconds": 8.691404946148396e-05,
    "certify": "certified (58 days checked)"
   },
   {
@@ -97,7 +97,7 @@
     "2027-01-13T00:00Z",
     "2027-01-15T00:00Z"
    ],
-   "seconds": 6.963207852095366e-05,
+   "seconds": 8.908903691917658e-05,
    "certify": "certified (16 days checked)"
   },
   {
@@ -106,7 +106,7 @@
     "2027-02-01T00:00Z",
     "2027-02-08T00:00Z"
    ],
-   "seconds": 6.94110058248043e-05,
+   "seconds": 6.747804582118988e-05,
    "certify": "certified (8 days checked)"
   },
   {
@@ -116,7 +116,7 @@
     "2027-01-25T00:00Z",
     "2027-02-01T00:00Z"
    ],
-   "seconds": 7.601396646350622e-05,
+   "seconds": 8.534092921763659e-05,
    "certify": "certified (33 days checked)"
   },
   {
@@ -127,7 +127,7 @@
     "2027-01-05T00:00Z",
     "2027-01-07T00:00Z"
    ],
-   "seconds": 7.540301885455847e-05,
+   "seconds": 9.118195157498121e-05,
    "certify": "certified (8 days checked)"
   },
   {
@@ -138,7 +138,7 @@
     "2027-01-05T00:00Z",
     "2027-01-07T00:00Z"
    ],
-   "seconds": 8.244591299444437e-05,
+   "seconds": 9.33770788833499e-05,
    "certify": "certified (8 days checked)"
   },
   {
@@ -148,7 +148,7 @@
     "2027-01-01T01:00Z",
     "2027-01-01T01:59Z"
    ],
-   "seconds": 7.077294867485762e-05,
+   "seconds": 7.526203989982605e-05,
    "certify": "certified (2 days checked)"
   },
   {
@@ -157,7 +157,7 @@
     "2027-01-01T01:00Z",
     "2027-01-01T02:00Z"
    ],
-   "seconds": 6.629596464335918e-05,
+   "seconds": 7.429998368024826e-05,
    "certify": "certified (2 days checked)"
   },
   {
@@ -166,7 +166,7 @@
     "2027-01-02T00:00Z",
     "2027-01-03T00:00Z"
    ],
-   "seconds": 6.482296157628298e-05,
+   "seconds": 7.807801011949778e-05,
    "certify": "certified (4 days checked)"
   },
   {
@@ -174,7 +174,7 @@
    "answer": [
     "9999-12-31T00:00Z"
    ],
-   "seconds": 6.287905853241682e-05,
+   "seconds": 5.904189310967922e-05,
    "certify": "certified (3 days checked)"
   },
   {
@@ -183,13 +183,13 @@
     "0001-01-02T00:00Z",
     "0001-01-01T00:00Z"
    ],
-   "seconds": 6.198696792125702e-05,
+   "seconds": 6.375100929290056e-05,
    "certify": "certified (3 days checked)"
   },
   {
    "id": "never-after-9997",
    "answer": [],
-   "seconds": 9.375705849379301e-05,
+   "seconds": 7.5171934440732e-05,
    "certify": "certified: no run in 1-9999"
   },
   {
@@ -198,7 +198,7 @@
     "2011-12-30T10:00Z",
     "2012-12-29T22:00Z"
    ],
-   "seconds": 0.00012545695062726736,
+   "seconds": 0.00010684202425181866,
    "certify": "certified (61 days checked)"
   },
   {
@@ -207,7 +207,7 @@
     "2027-03-31T23:00Z",
     "2027-04-30T23:00Z"
    ],
-   "seconds": 7.516203913837671e-05,
+   "seconds": 7.235701195895672e-05,
    "certify": "certified (37 days checked)"
   },
   {
@@ -216,46 +216,46 @@
     "2027-03-14T07:00Z",
     "2027-03-15T06:30Z"
    ],
-   "seconds": 0.00010332500096410513,
+   "seconds": 0.00010972702875733376,
    "certify": "certified (4 days checked)"
   }
  ],
  "speed": [
   {
    "what": "parse a 1024-character list",
-   "seconds": 0.0002487809397280216
+   "seconds": 0.0002589400392025709
   },
   {
    "what": "reject 1025 characters",
-   "seconds": 1.5629921108484268e-06
+   "seconds": 1.5631085261702538e-06
   },
   {
    "what": "reject 100 000 characters",
-   "seconds": 3.4170225262641907e-06
+   "seconds": 3.32703348249197e-06
   },
   {
    "what": "next run of a schedule that never runs (0 0 30 2 *)",
-   "seconds": 6.982206832617521e-05
+   "seconds": 6.746803410351276e-05
   },
   {
    "what": "next run of the 5th Monday of February",
-   "seconds": 0.0001772650284692645
+   "seconds": 0.0001865830272436142
   },
   {
    "what": "next 1000 runs of * * * * *",
-   "seconds": 0.003273150068707764
+   "seconds": 0.0041315240086987615
   },
   {
    "what": "next 1000 runs, every minute, Europe/London, across the spring change",
-   "seconds": 0.009153730934485793
+   "seconds": 0.013971704989671707
   },
   {
    "what": "previous run of the 5th Monday of February, from year 9999",
-   "seconds": 0.00013665901497006416
+   "seconds": 0.00015962100587785244
   },
   {
    "what": "check(): two years of DST notes, Europe/London",
-   "seconds": 0.016772218979895115
+   "seconds": 0.02068701502867043
   }
  ]
 }

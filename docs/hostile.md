@@ -6,30 +6,30 @@ cronproof's answer in every row was passed to the independent checker (`cronproo
 
 | Case | Schedule | Zone | From | cronproof | Checker | croniter | APScheduler |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| leap-2100: 29 Feb across 2100, which is not a leap year | `0 0 29 2 *` | UTC | after 2096-03-01 | 2104-02-29, 2108-02-29 (0.17 ms) | certified | same (0.17 ms) | same (0.31 ms) |
-| leap-prev: the same, backwards | `0 0 29 2 *` | UTC | before 2104-01-01 | 2096-02-29, 2092-02-29 (0.15 ms) | certified | same (0.17 ms) | n/a (0.00 ms) |
+| leap-2100: 29 Feb across 2100, which is not a leap year | `0 0 29 2 *` | UTC | after 2096-03-01 | 2104-02-29, 2108-02-29 (0.20 ms) | certified | same (0.17 ms) | same (0.31 ms) |
+| leap-prev: the same, backwards | `0 0 29 2 *` | UTC | before 2104-01-01 | 2096-02-29, 2092-02-29 (0.17 ms) | certified | same (0.17 ms) | n/a (0.00 ms) |
 | feb-30: February 30 never exists | `0 0 30 2 *` | UTC | after 2027-01-01 | none (0.07 ms) | certified: no run in 1-9999 | same (0.26 ms) | same (118.03 ms) |
 | apr-31: April 31 never exists | `0 0 31 4 *` | UTC | after 2027-01-01 | none (0.05 ms) | certified: no run in 1-9999 | same (0.26 ms) | same (108.41 ms) |
 | short-months: the 31st skips short months | `0 0 31 * *` | UTC | after 2027-01-31 | 2027-03-31, 2027-05-31, 2027-07-31 ... (0.13 ms) | certified | same (0.19 ms) | same (0.26 ms) |
 | last-day: last day of the month (L) | `0 0 L * *` | UTC | after 2028-01-15 | 2028-01-31, 2028-02-29, 2028-03-31 (0.09 ms) | certified | same (0.14 ms) | **rejects**: error: ValueError: Unrecognized expression "L" for field "day" (0.02 ms) |
-| 5th-monday-feb: 5th Monday of February: only when 29 February is a Monday | `0 0 * 2 MON#5` | UTC | after 2027-01-01 | 2044-02-29, 2072-02-29 (0.38 ms) | certified | same (0.46 ms) | **DIFFERS**: 2027-02-01, 2027-02-08 (0.18 ms) |
-| 5th-monday-num: the same with a number for Monday | `0 0 * 2 1#5` | UTC | after 2027-01-01 | 2044-02-29, 2072-02-29 (0.37 ms) | certified | same (0.35 ms) | **rejects**: error: ValueError: Unrecognized expression "1#5" for field "day_of_week" (0.02 ms) |
-| 2nd-friday: 2nd Friday of every month | `0 0 * * FRI#2` | UTC | after 2027-01-01 | 2027-01-08, 2027-02-12, 2027-03-12 (0.08 ms) | certified | same (0.16 ms) | **DIFFERS**: 2027-01-08, 2027-01-15, 2027-01-22 (0.33 ms) |
-| last-friday: last Friday of the month (5L) | `0 0 * * 5L` | UTC | after 2027-01-01 | 2027-01-29, 2027-02-26 (0.07 ms) | certified | **rejects**: error: CroniterNotAlphaError: [0 0 * * 5l] is not acceptable (0.03 ms) | **rejects**: error: ValueError: Unrecognized expression "5L" for field "day_of_week" (0.02 ms) |
-| or-rule: both day fields set: cron runs on the 13th OR on Fridays | `0 0 13 * FRI` | UTC | after 2027-01-01 | 2027-01-08, 2027-01-13, 2027-01-15 (0.07 ms) | certified | same (0.19 ms) | **DIFFERS**: 2027-08-13, 2028-10-13, 2029-04-13 (0.65 ms) |
+| 5th-monday-feb: 5th Monday of February: only when 29 February is a Monday | `0 0 * 2 MON#5` | UTC | after 2027-01-01 | 2044-02-29, 2072-02-29 (0.54 ms) | certified | same (0.46 ms) | **DIFFERS**: 2027-02-01, 2027-02-08 (0.18 ms) |
+| 5th-monday-num: the same with a number for Monday | `0 0 * 2 1#5` | UTC | after 2027-01-01 | 2044-02-29, 2072-02-29 (0.40 ms) | certified | same (0.35 ms) | **rejects**: error: ValueError: Unrecognized expression "1#5" for field "day_of_week" (0.02 ms) |
+| 2nd-friday: 2nd Friday of every month | `0 0 * * FRI#2` | UTC | after 2027-01-01 | 2027-01-08, 2027-02-12, 2027-03-12 (0.13 ms) | certified | same (0.16 ms) | **DIFFERS**: 2027-01-08, 2027-01-15, 2027-01-22 (0.33 ms) |
+| last-friday: last Friday of the month (5L) | `0 0 * * 5L` | UTC | after 2027-01-01 | 2027-01-29, 2027-02-26 (0.09 ms) | certified | **rejects**: error: CroniterNotAlphaError: [0 0 * * 5l] is not acceptable (0.03 ms) | **rejects**: error: ValueError: Unrecognized expression "5L" for field "day_of_week" (0.02 ms) |
+| or-rule: both day fields set: cron runs on the 13th OR on Fridays | `0 0 13 * FRI` | UTC | after 2027-01-01 | 2027-01-08, 2027-01-13, 2027-01-15 (0.09 ms) | certified | same (0.19 ms) | **DIFFERS**: 2027-08-13, 2028-10-13, 2029-04-13 (0.65 ms) |
 | or-rule-never-dom: 31 February OR a Monday in February: the Mondays still run | `0 0 31 2 MON` | UTC | after 2027-01-01 | 2027-02-01, 2027-02-08 (0.07 ms) | certified | same (0.54 ms) | **DIFFERS**: none (113.08 ms) |
-| star-step-and: '*/2' in day-of-month makes it the AND rule | `0 0 */2 * MON` | UTC | after 2027-01-01 | 2027-01-11, 2027-01-25, 2027-02-01 (0.08 ms) | certified | **DIFFERS**: 2027-01-03, 2027-01-04, 2027-01-05 (0.22 ms) | same (0.33 ms) |
-| star-step-dow: '*/2' in day-of-week, '*' in day-of-month: only the even weekdays | `0 0 * * */2` | UTC | after 2027-01-01 | 2027-01-02, 2027-01-03, 2027-01-05 ... (0.08 ms) | certified | same (0.16 ms) | **DIFFERS**: 2027-01-03, 2027-01-04, 2027-01-06 ... (0.22 ms) |
-| range-step-or: '1-31/2' does not start with '*', so the OR rule holds | `0 0 1-31/2 * MON` | UTC | after 2027-01-01 | 2027-01-03, 2027-01-04, 2027-01-05 ... (0.08 ms) | certified | same (0.26 ms) | **DIFFERS**: 2027-01-11, 2027-01-25, 2027-02-01 ... (0.45 ms) |
-| step-59: a step that fits once per hour | `*/59 * * * *` | UTC | after 2027-01-01 | 2027-01-01T00:59, 2027-01-01T01:00, 2027-01-01T01:59 (0.07 ms) | certified | same (0.11 ms) | same (0.12 ms) |
+| star-step-and: '*/2' in day-of-month makes it the AND rule | `0 0 */2 * MON` | UTC | after 2027-01-01 | 2027-01-11, 2027-01-25, 2027-02-01 (0.09 ms) | certified | **DIFFERS**: 2027-01-03, 2027-01-04, 2027-01-05 (0.22 ms) | same (0.33 ms) |
+| star-step-dow: '*/2' in day-of-week, '*' in day-of-month: only the even weekdays | `0 0 * * */2` | UTC | after 2027-01-01 | 2027-01-02, 2027-01-03, 2027-01-05 ... (0.09 ms) | certified | same (0.16 ms) | **DIFFERS**: 2027-01-03, 2027-01-04, 2027-01-06 ... (0.22 ms) |
+| range-step-or: '1-31/2' does not start with '*', so the OR rule holds | `0 0 1-31/2 * MON` | UTC | after 2027-01-01 | 2027-01-03, 2027-01-04, 2027-01-05 ... (0.09 ms) | certified | same (0.26 ms) | **DIFFERS**: 2027-01-11, 2027-01-25, 2027-02-01 ... (0.45 ms) |
+| step-59: a step that fits once per hour | `*/59 * * * *` | UTC | after 2027-01-01 | 2027-01-01T00:59, 2027-01-01T01:00, 2027-01-01T01:59 (0.08 ms) | certified | same (0.11 ms) | same (0.12 ms) |
 | step-1000: a step bigger than the field | `*/1000 * * * *` | UTC | after 2027-01-01T00:30 | 2027-01-01T01:00, 2027-01-01T02:00 (0.07 ms) | certified | same (0.09 ms) | **rejects**: error: ValueError: Error validating expression '*/1000': the step value (1000)  (0.03 ms) |
-| step-25-hours: a step bigger than the hours in a day | `0 */25 * * *` | UTC | after 2027-01-01T00:30 | 2027-01-02, 2027-01-03 (0.06 ms) | certified | same (0.10 ms) | **rejects**: error: ValueError: Error validating expression '*/25': the step value (25) is h (0.03 ms) |
+| step-25-hours: a step bigger than the hours in a day | `0 */25 * * *` | UTC | after 2027-01-01T00:30 | 2027-01-02, 2027-01-03 (0.08 ms) | certified | same (0.10 ms) | **rejects**: error: ValueError: Error validating expression '*/25': the step value (25) is h (0.03 ms) |
 | year-9999: the last runs of the calendar | `0 0 * * *` | UTC | after 9999-12-30 | 9999-12-31 (0.06 ms) | certified | same (0.07 ms) | same (0.11 ms) |
 | year-1: the first runs of the calendar, backwards | `0 0 * * *` | UTC | before 0001-01-03 | 0001-01-02, 0001-01-01 (0.06 ms) | certified | same (0.09 ms) | n/a (0.00 ms) |
-| never-after-9997: no 29 February is left before year 10000 | `0 0 29 2 *` | UTC | after 9997-01-01 | none (0.09 ms) | certified: no run in 1-9999 | same (0.06 ms) | same (0.09 ms) |
-| apia-skipped-day: Samoa skipped 30 December 2011 entirely | `0 12 30 12 *` | Pacific/Apia | after 2011-12-01 | 2011-12-30T10:00, 2012-12-29T22:00 (0.13 ms) | certified | same (3.48 ms) | **DIFFERS**: 2011-12-30T22:00, 2012-12-29T22:00 (0.11 ms) |
-| london-spring: a monthly job across London's spring change | `0 0 1 * *` | Europe/London | after 2027-03-27T19:00 | 2027-03-31T23:00, 2027-04-30T23:00 (0.08 ms) | certified | same (0.11 ms) | **DIFFERS**: 2027-04-30T23:00, 2027-05-31T23:00 (0.14 ms) |
-| ny-gap: a 02:30 job on the night New York skips 02:00-02:59 | `30 2 * * *` | America/New_York | after 2027-03-14T01:00 | 2027-03-14T07:00, 2027-03-15T06:30 (0.10 ms) | certified | same (0.26 ms) | **DIFFERS**: 2027-03-14T07:30, 2027-03-15T06:30 (0.11 ms) |
+| never-after-9997: no 29 February is left before year 10000 | `0 0 29 2 *` | UTC | after 9997-01-01 | none (0.08 ms) | certified: no run in 1-9999 | same (0.06 ms) | same (0.09 ms) |
+| apia-skipped-day: Samoa skipped 30 December 2011 entirely | `0 12 30 12 *` | Pacific/Apia | after 2011-12-01 | 2011-12-30T10:00, 2012-12-29T22:00 (0.11 ms) | certified | same (3.48 ms) | **DIFFERS**: 2011-12-30T22:00, 2012-12-29T22:00 (0.11 ms) |
+| london-spring: a monthly job across London's spring change | `0 0 1 * *` | Europe/London | after 2027-03-27T19:00 | 2027-03-31T23:00, 2027-04-30T23:00 (0.07 ms) | certified | same (0.11 ms) | **DIFFERS**: 2027-04-30T23:00, 2027-05-31T23:00 (0.14 ms) |
+| ny-gap: a 02:30 job on the night New York skips 02:00-02:59 | `30 2 * * *` | America/New_York | after 2027-03-14T01:00 | 2027-03-14T07:00, 2027-03-15T06:30 (0.11 ms) | certified | same (0.26 ms) | **DIFFERS**: 2027-03-14T07:30, 2027-03-15T06:30 (0.11 ms) |
 
 | Library | same | DIFFERS | rejects | CRASH | n/a |
 | --- | --- | --- | --- | --- | --- |
@@ -42,15 +42,15 @@ Median of 7 runs on the machine above. The tests allow 20-100 times these (`test
 
 | Input | Time |
 | --- | --- |
-| parse a 1024-character list | 0.25 ms |
+| parse a 1024-character list | 0.26 ms |
 | reject 1025 characters | 0.00 ms |
 | reject 100 000 characters | 0.00 ms |
 | next run of a schedule that never runs (0 0 30 2 *) | 0.07 ms |
-| next run of the 5th Monday of February | 0.18 ms |
-| next 1000 runs of * * * * * | 3.27 ms |
-| next 1000 runs, every minute, Europe/London, across the spring change | 9.15 ms |
-| previous run of the 5th Monday of February, from year 9999 | 0.14 ms |
-| check(): two years of DST notes, Europe/London | 16.77 ms |
+| next run of the 5th Monday of February | 0.19 ms |
+| next 1000 runs of * * * * * | 4.13 ms |
+| next 1000 runs, every minute, Europe/London, across the spring change | 13.97 ms |
+| previous run of the 5th Monday of February, from year 9999 | 0.16 ms |
+| check(): two years of DST notes, Europe/London | 20.69 ms |
 
 ## Every DIFFERS row, explained
 

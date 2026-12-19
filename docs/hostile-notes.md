@@ -53,10 +53,10 @@ datetime.datetime(2027, 1, 3, 0, 0, tzinfo=datetime.timezone.utc)
 ```
 
 The **rejects** rows are syntax the library does not take (`L`, `5L`, `1#5`; APScheduler also refuses steps larger
-than the field), not wrong answers. APScheduler does find that `0 0 30 2 *` never runs, after about 115 ms of
-searching; cronproof answers in under 0.1 ms because it decides "never" from a table of the 14 kinds of year,
-and the checker confirms it its own way, by testing every day of 2000-2027 (28 years hold every month in every
-length, starting on every weekday).
+than the field), not wrong answers. APScheduler does find that `0 0 30 2 *` never runs, after about 118 ms of
+searching; cronproof answers in under 0.1 ms because it decides "never" from the shapes a month can have (its
+possible lengths and the weekday it starts on), and the checker confirms it its own way, by testing every day of
+2000-2027 (28 years hold every month in every length, starting on every weekday).
 
 ## The real cron daemon on the day rules
 
