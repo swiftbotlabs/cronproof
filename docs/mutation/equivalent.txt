@@ -32,3 +32,4 @@ cronproof._search.xǁ_Sortedǁdays__mutmut_3  cache read with the key None: it n
 cronproof._search.xǁ_Sortedǁdays__mutmut_5  cache emptied at 512 entries instead of 513: changes when it is emptied, not the days it returns
 cronproof._search.xǁ_Sortedǁdays__mutmut_6  cache emptied at 514 entries instead of 513: changes when it is emptied, not the days it returns
 cronproof._days.x_year_types_without_fire__mutmut_9  months counted from 0: month 0 is in no schedule and has length 0 in calendar.mdays, so the weekday carried into January is unchanged
+cronproof._days.x_can_ever_fire__mutmut_8  first weekdays 0-7 instead of 0-6: weekday 7 is Sunday again (days_in_shape works modulo 7), so no new month shape is tried
