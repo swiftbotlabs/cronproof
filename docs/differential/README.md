@@ -55,4 +55,4 @@ Midnight on 1 April 2027 exists exactly once in London (the clocks change at 01:
 
 cronie is a daemon: it has no call that returns the next run time, so it cannot be asked the same question. Its DST rule is written in cron(8) and is what cronproof's defaults follow: a job whose time was skipped by a forward change runs right after the change, and a job whose time repeats after a backward change runs once. The oracle's `shift/first` column is that rule.
 
-The full answers of every library for every case are in [run.json](run.json). To reproduce, see the README section "Differential run".
+The full answers of every library for every case are in [run.json](run.json). To reproduce, see the README section "What other cron libraries answer".

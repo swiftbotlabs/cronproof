@@ -53,3 +53,16 @@ def test_equivalent_file_needs_a_reason_and_no_duplicates(tmp_path):
 def test_the_real_list_parses_and_names_only_mutants():
     for name, reason in mutation.load_equivalent().items():
         assert name.startswith("cronproof.") and "__mutmut_" in name and len(reason) > 10, name
+
+
+def test_a_hang_or_a_crash_counts_as_caught_and_is_reported_apart():
+    lines, ok = mutation.gate({A: "killed", B: "timeout", C: "segfault"}, {})
+    assert ok and "killed: 3 (1 by a failing test, 1 by a timeout, 1 by a crash)" in lines
+
+
+def test_markdown_report_lists_every_equivalent_with_its_reason():
+    statuses = {A: "killed", B: "survived", C: "killed"}
+    lines, ok = mutation.gate(statuses, {B: "weekday 7 and 0 are the same day"})
+    text = mutation.markdown(statuses, {B: "weekday 7 and 0 are the same day"}, lines)
+    assert ok and f"- `{B}`: weekday 7 and 0 are the same day" in text
+    assert "| `cronproof._parse` | 2 | 1 | 1 |" in text and "| `cronproof._zone` | 1 | 1 | 0 |" in text
