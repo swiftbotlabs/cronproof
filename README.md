@@ -26,7 +26,7 @@ zone, a `check` command that tells you on which real dates DST will move or merg
 checker that certifies every answer it gives. Its behaviour is written down first in [SPEC.md](SPEC.md).
 
 **Discipline: Precision.** Code Olympics Winter Championship 2026.
-**Demo video:** [docs/demo.mp4](docs/demo.mp4) (2 min 33 s, narrated). Every terminal frame in it replays a real
+**Demo video:** [youtu.be/9eOTKC0c0Ds](https://youtu.be/9eOTKC0c0Ds) (2 min 33 s, narrated; the same file is in [docs/demo.mp4](docs/demo.mp4)). Every terminal frame in it replays a real
 session recorded on 19 December from a clean clone of commit 8a42b48, the commit before the one that adds the video:
 APScheduler losing 1 April, `python3 test.py` passing all 770 tests, the claims check, three hostile inputs, and
 `--certify` refusing a planted bug. Long waits are cut, and each cut is labelled on screen.
@@ -333,7 +333,7 @@ partly for that reason: they check the code and the tests instead of trusting th
 ## When it was written
 
 Every commit is after the start of the event (18 December 2026, 18:00 UTC): the first, the spec, is at 18:13 UTC,
-and `git log --format='%aI %s'` lists the rest (39 commits). Some commits show the builder's local time
+and `git log --format='%aI %s'` lists the rest (40 commits). Some commits show the builder's local time
 (+05:30); 23:43 +05:30 is 18:13 UTC.
 
 ## Layout
