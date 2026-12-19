@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The harm cronproof prevents, re-runnable: APScheduler 3.11.3 never runs a monthly job on 1 April.
+"""The harm cronproof prevents, re-runnable: APScheduler 3.11.3 never runs a midnight monthly job on 1 April.
 
     pip install --target DIR APScheduler==3.11.3      (third-party code: we run it in a sandbox with no network)
     python tools/apscheduler_april.py --vendor DIR [--zone Europe/London] [--year 2027] [--json OUT]

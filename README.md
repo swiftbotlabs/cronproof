@@ -1,8 +1,8 @@
 # cronproof
 
-**APScheduler 3.11.3 never runs a monthly job on 1 April.** A job at midnight on the 1st (`0 0 1 * *`) in London
-runs on 1 March 2027, and APScheduler schedules its next run for 1 May. cronproof answers 1 April, and checks its
-answer with a second, independent implementation:
+**APScheduler 3.11.3 never runs a midnight monthly job on 1 April.** A job at midnight on the 1st (`0 0 1 * *`, what
+cron calls `@monthly`) in London runs on 1 March 2027, and APScheduler schedules its next run for 1 May. cronproof
+answers 1 April, and checks its answer with a second, independent implementation:
 
 ```console
 $ python tools/apscheduler_april.py --vendor DIR      # before: APScheduler 3.11.3
@@ -14,7 +14,8 @@ certified: 1 run; every matching minute of 33 days checked independently
 ```
 
 That midnight happens exactly once (London's clocks changed at 01:00 on 28 March). It happens in every year we
-tried (2024-2029), in Berlin and New York too, and a real `BackgroundScheduler` on a fake clock does the same
+tried (2024-2029), in Berlin and New York too, and to a job at 00:30 (jobs at 01:00, 09:00 and 23:00 on the 1st keep
+their April run). A real `BackgroundScheduler` on a fake clock does the same
 (`--live`; `DIR` is a folder holding APScheduler 3.11.3). With no third-party code at all, the checker refuses
 APScheduler's answer: `python -m cronproof.certify docs/differential/apscheduler-april.json` prints
 `REFUSED: missing run 2027-04-01T00:00:00+01:00`.
@@ -25,8 +26,10 @@ zone, a `check` command that tells you on which real dates DST will move or merg
 checker that certifies every answer it gives. Its behaviour is written down first in [SPEC.md](SPEC.md).
 
 **Discipline: Precision.** Code Olympics Winter Championship 2026.
-**Demo video:** [docs/demo.mp4](docs/demo.mp4) (74 seconds, every output in it captured live from the CLI on
-18 December, before the checker and the mutation work, so its test count is the first day's).
+**Demo video:** [docs/demo.mp4](docs/demo.mp4) (2 min 33 s, narrated). Every terminal frame in it replays a real
+session recorded on 19 December from a clean clone of commit 8a42b48, the commit before the one that adds the video:
+APScheduler losing 1 April, `python3 test.py` passing all 770 tests, the claims check, three hostile inputs, and
+`--certify` refusing a planted bug. Long waits are cut, and each cut is labelled on screen.
 
 | | |
 | --- | --- |
@@ -330,7 +333,7 @@ partly for that reason: they check the code and the tests instead of trusting th
 ## When it was written
 
 Every commit is after the start of the event (18 December 2026, 18:00 UTC): the first, the spec, is at 18:13 UTC,
-and `git log --format='%aI %s'` lists the rest (38 commits). Some commits show the builder's local time
+and `git log --format='%aI %s'` lists the rest (39 commits). Some commits show the builder's local time
 (+05:30); 23:43 +05:30 is 18:13 UTC.
 
 ## Layout
