@@ -1,0 +1,33 @@
+# The whole suite, the way a judge runs it (`python test.py`), on Linux, macOS and Windows, oldest and newest Python.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.14"]
+    env:
+      CRONPROOF_TIME_SCALE: "3"   # shared runners are slower than a laptop; see tests/limits.py
+      PYTHONUTF8: "0"             # keep each OS's own default text encoding, so Windows code pages are exercised
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run every test (one command)
+        run: python test.py -p no:cacheprovider

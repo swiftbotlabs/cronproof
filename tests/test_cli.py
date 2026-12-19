@@ -152,6 +152,7 @@ def test_end_of_time_is_quiet():
     assert code == 0 and out == "" and "no run times" in err
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX shell and head(1)")
 def test_broken_pipe_is_quiet():
     p = subprocess.run(f'"{sys.executable}" -m cronproof next "* * * * *" -n 1000 | head -1', shell=True,
                        capture_output=True, text=True, timeout=60, env=child_env())
@@ -163,6 +164,9 @@ def test_broken_pipe_is_quiet():
     ["next", "30 2 * * *", "--tz", "America/New_York", "--from", "2027-03-13T00:00", "-n", "3"],
     ["explain", "@hourly"], ["check", "0 0 30 2 *"], ["next", "0 0 * * FUNDAY"], ["next", "* * * * *", "-n", "0"], [],
 ])
-def test_real_process_gives_the_same_answer_as_main(argv):
+def test_real_process_gives_the_same_answer_as_main(argv, monkeypatch):
     """real process: the entry point, the exit code and both streams match the in-process call exactly."""
+    monkeypatch.setenv("COLUMNS", "100")  # argparse wraps usage text to the terminal width
+    monkeypatch.setenv("NO_COLOR", "1")   # Python 3.14 argparse colours help on terminals
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
     assert cli_process(*argv) == cli(*argv)

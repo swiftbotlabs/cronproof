@@ -7,7 +7,7 @@ name = "cronproof"
 version = "0.1.0"
 description = "Cron schedules that stay right across DST changes, checked against a brute-force oracle"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = ["tzdata; sys_platform == 'win32'"]
 
