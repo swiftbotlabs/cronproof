@@ -35,7 +35,7 @@ BUGS = [
      "D4: 'L' is always the 31st"),
     ("src/cronproof/_days.py", "day = first + 7 * ((length - first) // 7)",
      "day = first + 7 * ((length - first - 1) // 7)", "D5: 'dL' misses the last weekday when it is the last day"),
-    ("src/cronproof/_days.py", "length = 29 if (m == 2 and leap) else calendar.mdays[m]", "length = calendar.mdays[m]",
+    ("src/cronproof/_days.py", "in ((28, 29) if m == 2 else", "in ((28,) if m == 2 else",
      "N4: the never-fires check forgets leap years, so Feb 29 never runs"),
     ("src/cronproof/_parse.py", "hi = spec.hi if slash else lo  # P7", "hi = lo  # P7",
      "P7: 'a/n' means only a"),
