@@ -392,3 +392,18 @@ def test_caret_needs_an_expression_a_column_and_at_most_200_characters():
 ])
 def test_p10_canonical_plain_day_fields(expr, canon):
     assert str(Cron(expr)) == canon
+
+
+@pytest.mark.parametrize("expr, canon", [
+    ("0 0 */2,L * *", "0 0 */2,L * *"),                       # 'L' is written in capitals
+    ("0 0 * * 5L,5#1,1#5", "0 0 * * 1#5,5#1,5L"),              # by weekday, then k-th before last
+    ("0 0 * * 5#2,5L,5#1", "0 0 * * 5#1,5#2,5L"),
+    ("0 0 */30 * MON", "0 0 */30 * 1"),                        # days 1 and 31
+    ("0 0 */31 * MON", "0 0 */31 * 1"),                        # day 1 only: the largest step that still means 'day 1'
+    ("0 0 *,2 * MON", "0 0 * * 1"),
+    ("0 0 */2,2 * MON", "0 0 */2,2 * 1"),
+    ("0 0 */3,2-4 * MON", "0 0 */3,2,3 * 1"),                  # 4 is already in */3
+])
+def test_p10_canonical_star_day_fields_and_specials(expr, canon):
+    assert str(Cron(expr)) == canon
+    assert Cron(canon) == Cron(expr)

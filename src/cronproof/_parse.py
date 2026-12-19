@@ -267,12 +267,11 @@ def _starred(values, lo, hi):
     vals = set(values)
     if vals == set(range(lo, hi + 1)):
         return "*"
-    for step in range(2, hi - lo + 2):
-        covered = set(range(lo, hi + 1, step))
-        if covered <= vals:
-            rest = sorted(vals - covered)
-            return f"*/{step}" + ("," + ",".join(_runs(rest)) if rest else "")
-    raise AssertionError("unreachable: step hi-lo+1 always covers just lo")  # pragma: no cover
+    step = 2
+    while not (covered := set(range(lo, hi + 1, step))) <= vals:  # ends by step hi-lo+1, which covers just lo
+        step += 1
+    rest = sorted(vals - covered)
+    return f"*/{step}" + ("," + ",".join(_runs(rest)) if rest else "")
 
 
 def canonical(f: Fields) -> str:
@@ -288,7 +287,7 @@ def canonical(f: Fields) -> str:
         pieces = [",".join(_runs(f.doms))] if f.doms else []
         dom = ",".join(pieces + (["L"] if f.dom_last else []))
 
-    nth = [f"{d}L" if k == -1 else f"{d}#{k}" for d, k in sorted(f.dow_nth, key=lambda x: (x[0], 9 if x[1] == -1 else x[1]))]
+    nth = [f"{d}L" if k == -1 else f"{d}#{k}" for d, k in sorted(f.dow_nth, key=lambda x: (x[0], x[1] == -1, x[1]))]
     if f.dow_star:
         dow = ",".join([_starred(f.dows, 0, 6)] + nth)
     else:

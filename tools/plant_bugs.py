@@ -47,7 +47,7 @@ BUGS = [
      "N1: the scan starts at the UTC clock reading instead of up to 24 h earlier"),
     ("src/cronproof/_search.py", "while heap and heap[0] <= low:", "while heap:",
      "T4: instants are emitted in wall-clock order, not real-time order"),
-    ("src/cronproof/_search.py", "while heap and heap[0].t >= high:", "while heap:",
+    ("src/cronproof/_search.py", "while heap and LATEST_FIRST - heap[0] >= high:", "while heap:",
      "T4: prev() emits in wall-clock order"),
     ("src/cronproof/_search.py", """                inst = heapq.heappop(heap)
                 if last is None or inst > last:""", """                inst = heapq.heappop(heap)
@@ -94,9 +94,11 @@ def run_one(i, bug):
         apply(tmp, file, old, new)
         env = dict(os.environ, PYTHONPATH=os.path.join(tmp, "src"), PYTHONDONTWRITEBYTECODE="1")
         t = time.time()
-        # test_plant_bugs_list.py checks this file against the real source, so it is left out of planted runs
+        # test_plant_bugs_list.py checks this file against the real source, and test_mutation_gate.py tests a tool
+        # outside the package, so both are left out of planted runs
         p = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", "--no-header",
-                            "-o", "addopts=", "--ignore", "tests/test_plant_bugs_list.py", "tests"],
+                            "-o", "addopts=", "--ignore", "tests/test_plant_bugs_list.py",
+                            "--ignore", "tests/test_mutation_gate.py", "tests"],
                            cwd=tmp, env=env, capture_output=True, text=True)
         took = time.time() - t
     failed = re.search(r"^FAILED (.+?)(?: - .*)?$", p.stdout, re.M)

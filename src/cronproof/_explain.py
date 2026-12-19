@@ -123,7 +123,7 @@ def _dow_phrase(f: Fields, every: bool = False, conj: str = "and") -> str:
         parts.append("every day of the week")
     elif f.dows:
         parts.append(("every " if every else "") + ranged(f.dows, lambda d: DAYS[d], conj))
-    for d, k in sorted(f.dow_nth, key=lambda x: (9 if x[1] == -1 else x[1], x[0])):
+    for d, k in sorted(f.dow_nth, key=lambda x: (x[1] == -1, x[1], x[0])):  # 1st..5th, then last
         parts.append(f"the {ORDINALS[k]} {DAYS[d]} of the month")
     return join(parts, conj)
 

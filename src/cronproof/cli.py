@@ -77,11 +77,11 @@ def _count(text: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = _Parser(prog="cronproof", description="Cron schedules that stay right across DST changes.")
     p.add_argument("--version", action="version", version=f"cronproof {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True, parser_class=_Parser)
+    sub = p.add_subparsers(dest="cmd", required=True)  # subcommand parsers are _Parser too: argparse uses type(p)
 
     def common(sp):
         sp.add_argument("expression", help='cron expression in quotes, e.g. "30 2 * * *"')
-        sp.add_argument("--tz", default="UTC", help="IANA time zone, e.g. Europe/London (default UTC)")
+        sp.add_argument("--tz", help="IANA time zone, e.g. Europe/London (default UTC)")  # None is UTC
 
     for name, helptext in (("next", "next run times"), ("prev", "previous run times")):
         sp = sub.add_parser(name, help=helptext)

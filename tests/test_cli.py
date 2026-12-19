@@ -291,14 +291,32 @@ def test_c4_help_and_version_exit_zero():
                  "start time (ISO 8601, default now)", "how many (1-1000, default 5)",
                  "print a JSON array (an answer object with --certify)",
                  "check the answer with the independent checker (SPEC V); exit 3 if it is refused"]:
-        assert text in flat, text
+        assert f" {text} " in f" {flat} ", text  # whole words: "XXtextXX" must not pass
     code, out, _ = cli("--help")
     flat = " ".join(out.split())
     for text in ["Cron schedules that stay right across DST changes.", "next run times", "previous run times",
                  "say in English what the schedule does", "warn about surprising behaviour, including DST"]:
-        assert text in flat, text
+        assert f" {text} " in f" {flat} ", text
     code, out, _ = cli("check", "--help")
-    assert "look at DST changes from here (default now)" in " ".join(out.split())
+    assert " look at DST changes from here (default now) " in " ".join(out.split()) + " "
+
+
+def test_c3_five_runs_by_default():
+    code, out, err = cli("next", "0 0 * * *", "--from", "2027-01-01T00:00Z")
+    assert (code, err) == (0, "") and out.split() == [f"2027-01-0{d}T00:00:00+00:00" for d in range(2, 7)]
+    code, out, _ = cli("prev", "0 0 * * *", "--from", "2027-01-01T00:00Z")
+    assert out.split()[-1] == "2026-12-27T00:00:00+00:00" and len(out.split()) == 5
+
+
+@pytest.mark.parametrize("option, good, bad", [("--gap", ("shift", "skip"), "later"),
+                                              ("--overlap", ("first", "all"), "both")])
+def test_c1_policy_choices(option, good, bad):
+    for value in good:
+        assert cli("next", "30 2 * * *", "--tz", "America/New_York", option, value, "-n", "1",
+                   "--from", "2027-03-14T00:00")[0] == 0
+    code, out, err = cli("next", "* * * * *", option, bad)
+    assert (code, out) == (2, "")
+    assert err.startswith(f"cronproof: error: argument {option}: invalid choice: '{bad}' (choose from ")
 
 
 def test_c2_seconds_count_in_a_gap_that_ends_on_a_second():

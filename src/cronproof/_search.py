@@ -178,6 +178,11 @@ def iter_after(s: _Sorted, tz, after: datetime, gap: str, overlap: str):
             yield inst
 
 
+# iter_before keeps `LATEST_FIRST - instant` in its heap: the later the instant, the smaller the key, so heapq (a
+# min-heap) gives the latest instant first, and `LATEST_FIRST - key` gives the instant back.
+LATEST_FIRST = datetime.min
+
+
 def iter_before(s: _Sorted, tz, before: datetime, gap: str, overlap: str):
     """Fire instants (naive UTC) strictly before the naive UTC instant `before`, in decreasing order."""
     if is_fixed(tz):
@@ -192,11 +197,11 @@ def iter_before(s: _Sorted, tz, before: datetime, gap: str, overlap: str):
         bounds, fire = _classified(wall, tz, gap, overlap)
         for inst in fire:
             if inst < before:
-                heapq.heappush(heap, _Rev(inst))
+                heapq.heappush(heap, LATEST_FIRST - inst)
         if bounds:
             high = bounds[-1]
-            while heap and heap[0].t >= high:
-                inst = heapq.heappop(heap).t
+            while heap and LATEST_FIRST - heap[0] >= high:
+                inst = LATEST_FIRST - heapq.heappop(heap)
                 if last is None or inst < last:
                     last = inst
                     yield inst
@@ -204,19 +209,7 @@ def iter_before(s: _Sorted, tz, before: datetime, gap: str, overlap: str):
             break
         w = wall - MINUTE
     while heap:
-        inst = heapq.heappop(heap).t
+        inst = LATEST_FIRST - heapq.heappop(heap)
         if last is None or inst < last:
             last = inst
             yield inst
-
-
-class _Rev:
-    """Reverse ordering wrapper so heapq gives the latest instant first."""
-
-    __slots__ = ("t",)
-
-    def __init__(self, t):
-        self.t = t
-
-    def __lt__(self, other):
-        return self.t > other.t
