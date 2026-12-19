@@ -3,6 +3,8 @@ every wrong one: a run left out, a run added, a run moved by a minute, two runs 
 an overlap, an answer that is too short or too long."""
 
 import ast
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -248,7 +250,25 @@ def test_v5_cli_exit_3_when_the_engine_is_wrong(monkeypatch, capsys):
     assert "REFUSED" in capsys.readouterr().err
 
 
+class Ran:
+    def __init__(self, returncode, stdout, stderr):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
 def run_module(args, stdin=None):
+    """`python -m cronproof.certify ARGS`, called in this process (cert.main) with its own stdin and streams."""
+    out, err = io.StringIO(), io.StringIO()
+    real_stdin = sys.stdin
+    sys.stdin = io.StringIO(stdin or "")
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cert.main(list(args))
+    finally:
+        sys.stdin = real_stdin
+    return Ran(code, out.getvalue(), err.getvalue())
+
+
+def run_module_process(args, stdin=None):
     return subprocess.run([sys.executable, "-m", "cronproof.certify", *args], input=stdin, capture_output=True,
                           text=True, timeout=60, env=child_env())
 
@@ -268,3 +288,14 @@ def test_v5_module_exit_codes(tmp_path):
     assert run_module([str(tmp_path / "missing.json")]).returncode == 2
     r = run_module(["-"], json.dumps({"runs": []}))
     assert r.returncode == 1 and "bad answer file" in r.stdout
+
+
+def test_v5_real_process_matches_main(tmp_path):
+    """real process: `python -m cronproof.certify` gives the same exit code and output as cert.main()."""
+    path = tmp_path / "a.json"
+    path.write_text(json.dumps({"expression": "0 0 * * *", "from": "2027-01-01T00:00:00+00:00", "n": 1,
+                                "runs": ["2027-01-02T00:00:00+00:00"]}), encoding="utf-8")
+    for args in ([str(path)], [], [str(tmp_path / "missing.json")]):
+        a, b = run_module(args), run_module_process(args)
+        assert (a.returncode, a.stdout) == (b.returncode, b.stdout), args
+    assert run_module([str(path)]).returncode == 0

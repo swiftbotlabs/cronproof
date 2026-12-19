@@ -1,5 +1,12 @@
-"""Command-line rules C1-C5, run as a real subprocess, the way a judge would."""
+"""Command-line rules C1-C5.
 
+Most tests call cronproof.cli.main() in this process (fast, and an exception escaping main() fails the test, which is
+what "no traceback" means). The tests marked `real process` run `python -m cronproof` in a subprocess, the way a judge
+would, to cover the entry point, exit codes as the shell sees them and a closed pipe.
+"""
+
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -10,7 +17,17 @@ from cronproof.cli import main
 from procenv import child_env
 
 
-def cli(*args, stdin=None):
+def cli(*args):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = main(list(args))
+        except SystemExit as e:  # only argparse's own --help and --version exit; a real process exits the same way
+            code = e.code
+    return code, out.getvalue(), err.getvalue()
+
+
+def cli_process(*args, stdin=None):
     p = subprocess.run([sys.executable, "-m", "cronproof", *args], capture_output=True, text=True, timeout=60,
                        input=stdin, env=child_env())
     return p.returncode, p.stdout, p.stderr
@@ -142,6 +159,10 @@ def test_broken_pipe_is_quiet():
     assert "Traceback" not in p.stderr and "BrokenPipe" not in p.stderr
 
 
-def test_main_in_process_matches_subprocess(capsys):
-    assert main(["explain", "@hourly"]) == 0
-    assert capsys.readouterr().out.startswith("Every hour, on the hour")
+@pytest.mark.parametrize("argv", [
+    ["next", "30 2 * * *", "--tz", "America/New_York", "--from", "2027-03-13T00:00", "-n", "3"],
+    ["explain", "@hourly"], ["check", "0 0 30 2 *"], ["next", "0 0 * * FUNDAY"], ["next", "* * * * *", "-n", "0"], [],
+])
+def test_real_process_gives_the_same_answer_as_main(argv):
+    """real process: the entry point, the exit code and both streams match the in-process call exactly."""
+    assert cli_process(*argv) == cli(*argv)
