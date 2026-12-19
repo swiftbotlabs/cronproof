@@ -52,7 +52,7 @@ def _last_at_or_before(seq, x):
 
 
 def next_wall(s: _Sorted, w: datetime):
-    """Smallest matching wall minute >= w (w has seconds dropped by the caller), or None past year 9999."""
+    """Smallest matching wall minute >= w (its seconds are ignored), or None past year 9999."""
     y, mo, d, h, mi = w.year, w.month, w.day, w.hour, w.minute
     while y <= 9999:
         m2 = _first_at_or_after(s.months, mo)
@@ -87,7 +87,7 @@ LAST = (12, 31, 23, 59)  # month, day, hour, minute: the lookups below take the 
 
 
 def prev_wall(s: _Sorted, w: datetime):
-    """Largest matching wall minute <= w, or None before year 1."""
+    """Largest matching wall minute <= w (its seconds are ignored), or None before year 1."""
     y, mo, d, h, mi = w.year, w.month, w.day, w.hour, w.minute
     while y >= 1:
         m2 = _last_at_or_before(s.months, mo)
@@ -131,13 +131,9 @@ def _classified(wall, tz, gap: str, overlap: str):
     return inst, inst
 
 
-def _floor_minute(t: datetime) -> datetime:
-    return t.replace(second=0, microsecond=0)
-
-
 def _start(t: datetime, delta: timedelta, limit: datetime) -> datetime:
     try:
-        return _floor_minute(t + delta)
+        return t + delta  # next_wall and prev_wall read it to the minute; its seconds are ignored
     except OverflowError:
         return limit
 

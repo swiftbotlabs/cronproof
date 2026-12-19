@@ -4,8 +4,10 @@ They live in their own file so that re-running mutmut only re-tests what they co
 
 import io
 import os
+import struct
 import sys
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from cronproof import Cron
 from cronproof import certify as cert
@@ -70,3 +72,49 @@ def test_v3_first_day_of_the_calendar_keeps_its_later_minutes():
     runs = Cron("0,30 12 * * *", tz="Pacific/Chatham").take(start, 2, reverse=True)
     assert [t.isoformat() for t in runs] == ["0001-01-01T12:30:00+12:13:48"]
     assert cert.certify("0,30 12 * * *", "Pacific/Chatham", "shift", "first", start, runs, "prev", 2).runs == 1
+
+
+def _footer_only_zone(rule: str):
+    """A TZif file with no transitions, only a POSIX rule: zoneinfo applies the rule to every year, even year 1. No
+    real IANA zone has DST in year 1, so this is the only way to test a DST change at the start of the calendar."""
+    counts = (0, 0, 0, 0, 1, 4)  # UT/local flags, std/wall flags, leap seconds, transitions, types, name bytes
+    block = b"TZif2" + bytes(15) + struct.pack(">6l", *counts) + struct.pack(">lbB", 3600, 0, 0) + b"XST\0"
+    return ZoneInfo.from_file(io.BytesIO(block + block + f"\n{rule}\n".encode()))  # v1 block, v2 block, rule
+
+
+def test_r4_prev_drains_held_runs_at_the_start_of_the_calendar():
+    """Clocks go back from 03:00 to 02:00 on day 300 (27 October) of year 1, the first day this schedule matches.
+    Each 02:xx is read twice; with --overlap first the earlier reading fires, and the search holds it until it knows
+    nothing later is left. The calendar ends before that is known, so the held runs must still come out, in order."""
+    zone = _footer_only_zone("XST-1XDT,J60/2,J300/3")
+    assert datetime(1, 10, 27, 2, 30, tzinfo=zone).utcoffset().total_seconds() == 7200
+    assert datetime(1, 10, 27, 2, 30, fold=1, tzinfo=zone).utcoffset().total_seconds() == 3600
+    start = datetime(1, 10, 28, tzinfo=UTC)
+    first = Cron("0,30 2 27 10 *", tz=zone).take(start, 5, reverse=True)
+    assert [t.astimezone(UTC).isoformat() for t in first] == ["0001-10-27T00:30:00+00:00", "0001-10-27T00:00:00+00:00"]
+    both = Cron("0,30 2 27 10 *", tz=zone, overlap="all").take(start, 5, reverse=True)
+    assert [t.astimezone(UTC).strftime("%H:%M") for t in both] == ["01:30", "01:00", "00:30", "00:00"]
+
+
+def test_r3_next_drains_held_runs_at_the_end_of_the_calendar():
+    """The same zone in year 9999, the last year: with --overlap all the second reading of 02:30 is held until the
+    search knows no earlier run is still to come. The calendar ends first, so it must still come out."""
+    zone = _footer_only_zone("XST-1XDT,J60/2,J300/3")
+    start = datetime(9999, 10, 26, tzinfo=UTC)
+    both = Cron("30 2 27 10 *", tz=zone, overlap="all").take(start, 5)
+    assert [t.astimezone(UTC).isoformat() for t in both] == ["9999-10-27T00:30:00+00:00", "9999-10-27T01:30:00+00:00"]
+    assert [t.isoformat() for t in both] == ["9999-10-27T02:30:00+02:00", "9999-10-27T02:30:00+01:00"]
+
+
+def test_r3_r4_last_and_first_wall_minutes_of_the_calendar_in_an_overlap():
+    """Clocks go back at the very edges of the calendar: 23:00-23:59 on 31 December 9999 is read twice, and so is
+    00:00-00:59 on 1 January of year 1 (offsets chosen so that every reading is inside years 1-9999). A run held at
+    the last (first) wall minute must still come out when the search stops there."""
+    end = _footer_only_zone("XST-1XDT,J60/2,J365/24")
+    runs = Cron("59 23 31 12 *", tz=end, overlap="all").take(datetime(9999, 12, 30, tzinfo=UTC), 5)
+    assert [t.isoformat() for t in runs] == ["9999-12-31T23:59:00+02:00", "9999-12-31T23:59:00+01:00"]
+    start = _footer_only_zone("XST3XDT,J60/2,J1/1")
+    runs = Cron("0 0 1 1 *", tz=start).take(datetime(1, 1, 2, tzinfo=UTC), 5, reverse=True)
+    assert [t.isoformat() for t in runs] == ["0001-01-01T00:00:00-02:00"]
+    runs = Cron("0 0 1 1 *", tz=start, overlap="all").take(datetime(1, 1, 2, tzinfo=UTC), 5, reverse=True)
+    assert [t.isoformat() for t in runs] == ["0001-01-01T00:00:00-03:00", "0001-01-01T00:00:00-02:00"]
